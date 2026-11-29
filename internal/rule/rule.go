@@ -167,6 +167,9 @@ type Rule struct {
 	// Prefilter はパターンがマッチし得ない行を走査前に除外する事前判定。
 	// パターンの必須文字種（数字など）を含まない行をスキップする。
 	Prefilter Prefilter
+	// PrefilterAtAlt は Prefilter が PrefilterAt のとき、「@」を含まない行でも true を返した行は
+	// 走査する追加の判定（nil なら無効）。「[at]」「（アットマーク）」に置き換えたメールアドレス用。
+	PrefilterAtAlt func(line string) bool
 	// PrefilterLiterals は、いずれか 1 つも正規化済みの行に含まれなければ
 	// このルールの正規表現走査をまるごとスキップするリテラル集合（OR 条件）。
 	// 全パターンが特定のラベル語（氏名の「名」「姓」「name」等）を必須とする

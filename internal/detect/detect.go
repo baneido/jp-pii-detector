@@ -1593,7 +1593,7 @@ func (d *Detector) scanLineNoIgnoreWithContext(file string, lineNo int, line str
 				continue
 			}
 		case rule.PrefilterAt:
-			if !feats.hasAt {
+			if !feats.hasAt && (r.PrefilterAtAlt == nil || !r.PrefilterAtAlt(norm)) {
 				continue
 			}
 		case rule.PrefilterCJK:
