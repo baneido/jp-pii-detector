@@ -3,6 +3,7 @@ package rule
 import (
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/baneido/jp-pii-detector/internal/checksum"
 	"github.com/baneido/jp-pii-detector/internal/dict"
@@ -242,7 +243,20 @@ func ValidSectionName(v string) bool {
 	if isSpacedPlaceOrFacility(v) {
 		return false
 	}
+	// 語の頭に来ない文字（っ・ゃ・ん・ー など）で始まる語は名ではない。字間を空けた PDF の文の断片
+	// 「行 った。」（姓の辞書に「行」がある）を拾っていた（2026-11-29 に公開文書 1,469 件の人手確認で実測した偽陽性）。
+	for _, w := range strings.Fields(v) {
+		if startsWithNonInitialKana(w) {
+			return false
+		}
+	}
 	return ValidCrossLineName(v) || validSpacedNameOneSideDict(v) || ValidUncommonSpacedName(v)
+}
+
+// startsWithNonInitialKana は語が、日本語の語の頭に来ない仮名（促音・拗音の小書き・撥音・長音）で始まるかを返す。
+func startsWithNonInitialKana(w string) bool {
+	r, _ := utf8.DecodeRuneInString(w)
+	return strings.ContainsRune("っゃゅょぁぃぅぇぉゎんーッャュョァィゥェォヮン", r)
 }
 
 // ValidUncommonSpacedName は、姓名辞書に無い「<姓> <名>」を、形（ValidSectionNameShape）に加えて

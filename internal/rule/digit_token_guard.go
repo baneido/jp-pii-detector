@@ -400,6 +400,8 @@ var oldProvinceNames = map[string]bool{
 var honorificCommonNouns = map[string]bool{
 	// 2026-11-25 に大学・博物館・団体のサイトで実測（未就園児さん向け・大工さんの記録・寮長寮母さんが・幹事様向け・詩人さん）。
 	"未就園児": true, "園児": true, "大工": true, "寮長寮母": true, "寮母": true, "寮長": true, "幹事": true, "詩人": true,
+	// 2026-11-29 に国会会議録で実測（車掌さんですね）。鉄道の職名で、姓の辞書と同形の語。
+	"車掌": true, "運転士": true, "駅員": true,
 	"初見": true, "常連": true, "新規": true, "古参": true, "新参": true, "新人": true, "一見": true,
 	"旦那": true, "親御": true, "大家": true, "家主": true, "地主": true, "運営": true, "相方": true,
 	"奥方": true, "女将": true, "親方": true, "坊主": true, "和尚": true, "住職": true, "神主": true,

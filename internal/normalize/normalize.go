@@ -139,7 +139,7 @@ func mapRune(r rune) rune {
 		return '-'
 	case r >= halfwidthKatakanaStart && r <= halfwidthKatakanaEnd: // 半角カナ → 全角
 		return halfwidthKatakanaFold[r-halfwidthKatakanaStart]
-	case isSpaceLike(r), isInvisible(r):
+	case isSpaceLike(r), isInvisible(r), isPageBreak(r):
 		return ' '
 	case isRadical(r): // 部首文字 → 統合漢字（PDF 抽出由来）
 		return radicalFold[r-radicalStart]
@@ -178,6 +178,12 @@ func isInvisible(r rune) bool {
 	return false
 }
 
+// isPageBreak は半角スペースへ正規化する改ページ・垂直タブ（U+000C・U+000B）かを返す。pdftotext などで
+// PDF から取り出したテキストは各ページの先頭行が改ページ文字で始まるため、行頭に固定したパターン（判決書の
+// 末尾の署名「裁判官 <姓> <名>」など）がページの先頭行だけ外れていた（2026-11-29 に公開文書 1,469 件の
+// 人手確認で、判決書の裁判官の署名の見逃しを実測した）。
+func isPageBreak(r rune) bool { return r == '\f' || r == '\v' }
+
 // isConvTarget は mapRune が別の文字へ写像する文字（全角 ASCII・全角スペース・
 // ハイフン類・半角カナ・Unicode 空白類・不可視文字）かを返す。長音記号類
 // （「ー」「ｰ」「゠」）は数字隣接時のみ変換するため、ここには含めず
@@ -189,7 +195,7 @@ func isConvTarget(r rune) bool {
 	// 占める純 ASCII 文字のファストパスを高速化するための早期リターン
 	// （hyphens のマップ引きと isSpaceLike/isInvisible の呼び出しを回避する）。
 	if r < '\u00A0' {
-		return false
+		return isPageBreak(r)
 	}
 	return (r >= '！' && r <= '～') || r == '　' || hyphens[r] || isSpaceLike(r) || isInvisible(r) ||
 		(r >= halfwidthKatakanaStart && r <= halfwidthKatakanaEnd) || isRadical(r)

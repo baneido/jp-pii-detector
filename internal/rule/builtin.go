@@ -2400,7 +2400,9 @@ func Builtin() []Rule {
 			ID:          "email-address",
 			Description: "メールアドレス",
 			Prefilter:   PrefilterAt,
-			Validate:    validEmail,
+			// 「<ローカル部>[at]<ドメイン>」は「@」を含まないので、括弧付きの at がある行も走査する。
+			PrefilterAtAlt: HasBracketAtToken,
+			Validate:       validEmail,
 			Patterns: []Pattern{
 				// Unicode Letter/Number を含む右境界ガードを捕捉グループの外に置き、
 				// user@gmail.com_suffix / user@gmail.com+suffix のように直後が
@@ -2418,6 +2420,8 @@ func Builtin() []Rule {
 				{Re: emailASCIIRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember)},
 				// 「<ローカル部>*<ドメイン>（*を@に置き換えてください）」（email_obfuscated.go）。
 				{Re: emailStarObfuscatedRe, Base: High, ValidateLine: allValidateLine(requireStarInstruction, rejectEmailFormExample)},
+				// 「<ローカル部>[at]<ドメイン>」「<ローカル部>（アットマーク）<ドメイン>」（email_obfuscated.go）。
+				{Re: emailBracketAtRe, Base: High, ValidateLine: rejectEmailFormExample},
 			},
 		},
 		{
@@ -3132,6 +3136,11 @@ func Builtin() []Rule {
 				{Re: personNameTitleGluedKunRe, Base: Medium, Validate: validKunName},
 				{Re: personNameResearchLeadRe, Base: Medium, Validate: validFullSplitOrSpacedSurnameGiven},
 				{Re: personNameKunRosterRe, Base: Medium, Validate: validKunRosterName},
+				// 会議録の「<漢字の姓><カタカナの名>君」（name_kana_given_kun.go。2026-11-29 に実測した見逃し）。
+				{Re: personNameKunKanaSpeakerParenRe, Base: Medium, Validate: validKunKanaGivenName},
+				{Re: personNameKunKanaSpeakerRe, Base: Medium, Validate: validKunKanaGivenName},
+				{Re: personNameKunKanaTodanRe, Base: Medium, Validate: validKunKanaGivenName},
+				{Re: personNameKunKanaRosterRe, Base: Medium, Validate: validKunKanaGivenName},
 				{Re: personNameLecturerSpaceRe, Base: Medium, Validate: validPersonNameFullSplit},
 				{Re: personNameTantoSpaceRe, Base: Medium, Validate: validPersonNameFullSplit},
 				// 担当欄・代表者欄で姓と名の間が広く空いた表記（2026-10-30 10:00 に実測した見逃し）。
