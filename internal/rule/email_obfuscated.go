@@ -26,8 +26,12 @@ var (
 	bracketAtTokenRe = regexp.MustCompile(`[ 　]?` + bracketAtToken + `[ 　]?`)
 )
 
-// bracketAtToken は「@」の代わりに書く括弧付きの語（[at]・［ＡＴ］・(at)・（アットマーク）・[@] など）。
-const bracketAtToken = `(?:[\[［(（](?i:at|ａｔ|アットマーク|あっとまーく)[\]］)）]|\[[@＠]\]|［[@＠]］|\([@＠]\)|（[@＠]）)`
+// bracketAtToken は「@」の代わりに書く括弧付きの語（[at]・［ＡＴ］・(at)・（アットマーク）・[@] など）と、
+// 「@」の位置に括弧書きで置いた置き換えの指示（「<ローカル部>（ここに@を入れてください）<ドメイン>」
+// 「<ローカル部>★(@に変換)<ドメイン>」。2026-11-30 に公開文書 1,489 件の人手確認で、大学の入試・
+// 市役所の問い合わせ先の見逃しを実測した。指示は「ここに@を入れて」「@に変換」「@に置き換え」に限る）。
+const bracketAtToken = `(?:[\[［(（](?i:at|ａｔ|アットマーク|あっとまーく)[\]］)）]|\[[@＠]\]|［[@＠]］|\([@＠]\)|（[@＠]）|` +
+	`[*＊●★◎☆※■◆]?[(（](?:ここに[@＠]を(?:入れて|いれて)(?:ください|下さい)?|[@＠]に(?:変換|置き?換え)(?:してください|てください|して下さい|て下さい)?)[)）])`
 
 // emailObfuscationSymbols は「@」の代わりに置く記号。
 const emailObfuscationSymbols = "*＊●★◎☆※■◆"
@@ -81,6 +85,11 @@ func HasBracketAtToken(line string) bool {
 // unobfuscateStarEmail は「@」を含まない値の、置き換えの記号（ちょうど 1 つ）または括弧付きの at を「@」に
 // 戻す。通常のアドレスのパターンはこれらを捕捉しないので、それ以外の値はそのまま返す。
 func unobfuscateStarEmail(m string) string {
+	if strings.ContainsAny(m, ")）") {
+		if loc := bracketAtTokenRe.FindStringIndex(m); loc != nil {
+			return m[:loc[0]] + "@" + m[loc[1]:]
+		}
+	}
 	if strings.Contains(m, "@") && !strings.Contains(m, "[@]") && !strings.Contains(m, "(@)") {
 		return m
 	}

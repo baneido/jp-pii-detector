@@ -314,8 +314,10 @@ var (
 	// addressLabeledDashRe はマーカーなしダッシュ連結（banchiDash）用。ギャップは
 	// addressHighRecallDashRe と同じ hiraganaNoParticle（助詞抜き）に制限する。
 	// addressPostalBareNumberRe は jp-address 第 4 エントリ（〒 の直後の、番地が数字だけの住所）。
+	// 2026-11-30 に「住所：<県><市><町名><字名><4 桁の数字>」（ラベルの直後、郵便番号なし）の見逃しを実測し、
+	// 郵便番号の代わりに「住所：」「所在地：」のラベルが直前にある形も加えた。
 	addressPostalBareNumberRe = regexp.MustCompile(
-		`〒\s*\d{3}-\d{4}\s*(` +
+		`(?:〒\s*\d{3}-\d{4}|(?:住所|所在地)[ 　]*[:：])\s*(` +
 			`(?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)?` +
 			`[` + kanji + katakana + `]{1,15}[市区町村]` +
 			`[` + kanji + katakana + `]{1,20}?\d{1,5})(?:$|[\s(（,、])`,
@@ -2255,11 +2257,13 @@ func Builtin() []Rule {
 			Patterns: []Pattern{
 				// マーカー付き番地（丁目/番/号）。既存どおり緩いギャップを許す
 				// （マーカー自体が強いシグナルのため誤検出リスクが低い）。
+				// 町名と丁目の間の空白 1 つ（「<県><市><町名> 1丁目5-1」。2026-11-30 に市役所の所在地で
+				// 実測した見逃し）も許す。丁目は強いマーカーなので、空白の後が「<数字>丁目」のときに限る。
 				{Re: regexp.MustCompile(
 					`((?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)` +
 						`[` + kanji + hiragana + katakana + `0-9A-Za-z]{1,20}?[市区町村]` +
 						`[` + kanji + hiragana + katakana + `0-9-]{0,30}?` +
-						banchiMarked + `)`,
+						`(?:` + banchiMarked + `|[` + kanji + katakana + `][ 　]\d{1,4}丁目(?:\d{1,4}番地?(?:の?\d{1,4})?号?|\d{1,4}号|\d{1,4}(?:-\d{1,4})+)?))`,
 				), Base: High},
 				// マーカーなしダッシュ連結（2-1-5 等）。市区町村直後の助詞「で・に・
 				// は・を」を挟んだスコア表記・ISO 日付の誤検出を避けるため、
@@ -2341,7 +2345,7 @@ func Builtin() []Rule {
 			ID:                "jp-address",
 			Description:       "住所（都道府県〜番地）",
 			Prefilter:         PrefilterDigit,
-			PrefilterLiterals: []string{"〒"},
+			PrefilterLiterals: []string{"〒", "住所", "所在地"},
 			Context:           []string{"住所", "所在地", "自宅", "address", "居住"},
 			Validate:          dict.MunicipalitySuffixMatch,
 			Patterns: []Pattern{
@@ -2373,8 +2377,8 @@ func Builtin() []Rule {
 				// dict.MunicipalityThenTownMatch の AND 合成）を使い、ISO 日付棄却が
 				// High 側でも失われないようにする（経緯・理由は
 				// addressHighRecallDashRe・notCalendarDateBanchiAndRealTown 各コメント参照）。
-				{Re: addressHighRecallDashRe, Base: High, Validate: notCalendarDateBanchiAndRealTown},
-				{Re: addressHighRecallDashRe, Base: Medium, Validate: notCalendarDateBanchi},
+				{Re: addressHighRecallDashRe, Base: High, Validate: notCalendarDateBanchiAndRealTown, ValidateLine: rejectPublicHousingName},
+				{Re: addressHighRecallDashRe, Base: Medium, Validate: notCalendarDateBanchi, ValidateLine: rejectPublicHousingName},
 			},
 		},
 		{
@@ -2969,7 +2973,9 @@ func Builtin() []Rule {
 			Prefilter:   PrefilterCJK,
 			PrefilterLiterals: []string{"会長", "委員", "議長", "君", "担当", "宛名", "連絡先", "医長", "務め", "拝命", "左", "右", "中央", "役員", "薬剤師", "看護師", "代表", "代 表", "取締役", "監査役", "弁護士", "弁理士", "司法書士", "行政書士", "税理士", "公認会計士", "社会保険労務士", "裁判官", "長 ", "申立人", "請求人", "原告", "被告", "控訴人", "上告人", "総代", "こと", "個人", "業者", "業 者", "業  者", "内線", "（以下「", "(以下「", "官 ", "業務禁止", "(", "（", "長 ", "官", "責任者", "担当役", "知事", "知 事", "教授", "講師", "長：", "長:", "頭取：", "CEO", "ＣＥＯ", "番", "長 :", "講演者", "審査員", "コーディネーター", "ファシリテーター", "オブザーバー", "パネリスト", "氏", "届", "監督", "先生", "講 師", "ゲスト", "登壇", "聞き手", "進行役", "さん×", "さん ×", "選手", "議員", "理事", "監事", "幹事", "様", "館長", "顧問", "［", "[", "】", "年 ", "会社：", "会社:", "事務所：", "事務所:", "教諭", "助教", "候補", "学長", "市長", "町長", "村長", "施設長", "所長", "院長", "園長", "校長", "社長", "センター長", "教育長", "補佐", "大臣", "総長", "研究員", "助教", "甲", "乙", "丙", "丁", "である", "との間", "さん", "部長", "科長", "長官", "頭取", "院生", "就任", "選任", "再任", "託者", "任者", "借主", "貸主", "買主", "売主", "賃借人", "賃貸人", "雇用主", "従業員", "労働者", "者の", "者は", "人の", "人は", "歳の", "者:", "者：", "人:", "人：", "者 :", "人 :", " 様", " 氏", "次長", "局長", "室長", "審議官", "統括官", "参事官", "代理", "代行", "相談役", "課長", "TEL", "Tel", "電話", "メール", "作者", "著者", "撮影", "司会", "モデレーター", "文責", "演者", "発表者", "受賞者", "報告者", "執筆者", "会員", "首相", "総理", "大統領", "区長", "党首", "県議", "市議", "学芸員", "医師", "職員", "主事", "主査", "主任", "役の",
 				// 2026-11-23 に足したパターン（name_selforg_context.go）の必須リテラル。
-				"監修", "執筆", "取材", "翻訳", "対談", "鼎談", "座談会", "トーク", "紹介", "スタッフ", "メンバー", "師長", "士長", "係長", "主幹"},
+				"監修", "執筆", "取材", "翻訳", "対談", "鼎談", "座談会", "トーク", "紹介", "スタッフ", "メンバー", "師長", "士長", "係長", "主幹",
+				// 2026-11-30 に足したパターン（name_chair_judge_context.go）の必須リテラル。
+				"会頭"},
 			Validate: notPlaceholderName,
 			Patterns: []Pattern{
 				// 担当者・宛名・連絡先ラベル。敬称のような強い人物シグナルが無いため、
@@ -3290,6 +3296,10 @@ func Builtin() []Rule {
 				{Re: personNameHeadSpacedLineRe, Base: Medium, Validate: validHeadSpacedName},
 				// 2026-11-26 の公開文書の確認で実測した見逃し（name_signature_context.go）。
 				{Re: personNameJudgeSignatureSpacedRe, Base: Medium, Validate: validJudgeSignatureName},
+				// 2026-11-30 の公開文書の確認で実測した見逃し（name_chair_judge_context.go）。
+				{Re: personNameCommitteeChairSanRe, Base: Medium, Validate: validChairSanName},
+				{Re: personNameJudgeUnableToSignRe, Base: Medium, Validate: validJudgeUnableToSignName},
+				{Re: personNameKaitoRe, Base: Medium, Validate: validLooseTitleName},
 			},
 		},
 		{
