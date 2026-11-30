@@ -695,6 +695,9 @@ var (
 // 値（「1 丁目第 2 号」のような実在の番地）は棄却しない。
 func rejectAddressNonAddressNumber(line string, start, end int) bool {
 	v := line[start:end]
+	if !rejectPublicHousingName(line, start, end) {
+		return false
+	}
 	if strings.Contains(v, "丁目") || strings.Contains(v, "番") {
 		return true
 	}
@@ -703,6 +706,19 @@ func rejectAddressNonAddressNumber(line string, start, end int) bool {
 	}
 	if addressGoTailRe.MatchString(v) && strings.HasPrefix(line[end:], "線") {
 		return false
+	}
+	return true
+}
+
+// rejectPublicHousingName は「<地名>市営住宅<棟>-<号室>他空室改修工事」「<地名>町営住宅<n>号」のように、
+// 公営住宅の名前と棟・号室の番号を住所とした値を棄却する（2026-11-30 に市の入札結果で実測した高再現率
+// モードの偽陽性。「深津市営住宅」は「津市」に後方一致して市区町村の検証を通っていた）。
+func rejectPublicHousingName(line string, start, end int) bool {
+	v := line[start:end]
+	for _, w := range []string{"市営住宅", "町営住宅", "村営住宅", "区営住宅", "県営住宅", "都営住宅", "府営住宅", "道営住宅"} {
+		if strings.Contains(v, w) {
+			return false
+		}
 	}
 	return true
 }
@@ -737,11 +753,15 @@ func rejectKaishaChoPrefix(line string, start, end int) bool {
 // rejectDaiGoNumber は「第491150107800号」のように「第」と「号」で囲まれた数字列を棄却する。
 // 古物商許可番号（公安委員会の 12 桁）や各種の許可・登録番号はこの書き方で載り、マイナンバーの
 // 検査用数字を偶然満たすと jp-my-number の偽陽性になる。マイナンバーを「第…号」で書く様式はない。
-// 「第」「号」と数字の間の空白は許容する。
+// 「第」「号」と数字の間の空白は許容する。運転免許証の見本の画像から取り出した文字のように「号」が
+// 次の行に分かれ、「第 <12 桁>」で行が終わる形も棄却する（2026-11-30 に公開文書の免許証の見本で実測した
+// 偽陽性）。
 func rejectDaiGoNumber(line string, start, end int) bool {
-	before := strings.TrimRight(line[:start], " ")
-	after := strings.TrimLeft(line[end:], " ")
-	return !(strings.HasSuffix(before, "第") && strings.HasPrefix(after, "号"))
+	before := strings.TrimRight(line[:start], " 　")
+	after := strings.TrimLeft(line[end:], " 　")
+	// 隣の行との組（「\n」でつないだ 2 行）では、値と同じ行の残りだけを見る。
+	sameLine, _, _ := strings.Cut(after, "\n")
+	return !(strings.HasSuffix(before, "第") && (strings.HasPrefix(after, "号") || strings.TrimSpace(sameLine) == ""))
 }
 
 // addresseeTitleSuffixes は、宛名の「<職名> <姓><名>殿」の職名として扱う語。
