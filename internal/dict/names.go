@@ -96,10 +96,37 @@ var nameVariants = strings.NewReplacer(
 // foldNameVariants は s に nameVariants の異体字が含まれる場合だけ置換する
 // （大半の入力は異体字を含まないため割り当てなしで返す）。
 func foldNameVariants(s string) string {
-	if !strings.ContainsAny(s, "﨑髙𠮷\uFA10ヶ") {
+	if !strings.ContainsAny(s, "﨑髙𠮷\uFA10ヶッ") {
 		return s
 	}
+	if strings.Contains(s, "ッ") {
+		s = foldKanjiSmallTsu(s)
+	}
 	return nameVariants.Replace(s)
+}
+
+// foldKanjiSmallTsu は漢字に挟まれた小書きの「ッ」を「ツ」に畳む。「三ッ林」「三ッ矢」のような姓は
+// 辞書に「三ツ林」「三ツ矢」の字形で収録されていて、国会会議録の名簿・発言者ラベル
+// （「<姓>　<名>君」）で全モードが取りこぼしていた（2026-12-01 に公開文書 2,118 件の人手確認で、
+// 会議録 130 件中 26 か所を実測）。カタカナの読み（「ハッタ」）は前後が漢字でないので変えない。
+// 1 ルーン → 1 ルーンの置換なので、分割位置（ルーン数）は変わらない。
+func foldKanjiSmallTsu(s string) string {
+	rs := []rune(s)
+	changed := false
+	for i := 1; i+1 < len(rs); i++ {
+		if rs[i] == 'ッ' && isKanjiRune(rs[i-1]) && isKanjiRune(rs[i+1]) {
+			rs[i] = 'ツ'
+			changed = true
+		}
+	}
+	if !changed {
+		return s
+	}
+	return string(rs)
+}
+
+func isKanjiRune(r rune) bool {
+	return (r >= 0x4E00 && r <= 0x9FFF) || (r >= 0x3400 && r <= 0x4DBF) || (r >= 0xF900 && r <= 0xFAFF) || (r >= 0x20000 && r <= 0x2FA1F) || r == '々'
 }
 
 // oldFormNameVariants は人名で使われる旧字体を新字体へ 1 ルーン → 1 ルーンで畳む置換表（2026-11-26 の公開文書の

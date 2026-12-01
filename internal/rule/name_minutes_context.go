@@ -110,6 +110,11 @@ func validSpeakerParenName(v string) bool {
 		i += n
 	}
 	sur, given := joined[:i], joined[i:]
+	// 名簿の「<姓><ひらがな>子君」（「<姓>とも子」「<姓>えり子」）。末尾の「子」を除いたひらがなが 2 字以上の
+	// ときだけ通す（2026-12-01 に国会会議録で実測した見逃し）。
+	if g := strings.TrimSuffix(given, "子"); g != given && utf8.RuneCountInString(g) >= 2 {
+		given = g
+	}
 	if sur == "" || utf8.RuneCountInString(given) < 2 || !dict.IsSurname(sur) {
 		return false
 	}
@@ -179,3 +184,39 @@ func rejectUjiReadingName(line string, start, end int) bool {
 func requireJudgeLine(line string, start, end int) bool {
 	return strings.Contains(line[:start], "裁判官")
 }
+
+// personNameMinutesInitialSpeakerRe は衆議院の会議録の発言者ラベル「○<姓>（<名の 1〜2 字>）委員　…」。
+// 同じ姓の委員が複数いる委員会では、名の頭の字を括弧に入れて区別する書式が定型で、括弧書きの名と
+// 合わせて特定の議員を指す。2026-12-01 に公開文書 2,118 件の人手確認で、国会会議録 130 件に 361 か所あり
+// （「○<姓>（<1 字>）委員」）、全モードで 22 か所しか拾えていなかった（括弧の外の姓だけを別の形で拾ったもの）。
+// 値は「<姓>（<字>）」で、行頭の○・直後の「委員」「君」を要求する。姓は辞書の姓（一般語でない）、
+// 括弧の中は 1〜2 字の漢字に限る（validMinutesInitialSpeaker）。
+var personNameMinutesInitialSpeakerRe = regexp.MustCompile(
+	`^[ ]*[○〇◯]([` + kanji + `]ッ?[` + kanji + `]{0,3}[（(][` + kanji + `]{1,2}[）)])(?:委員|君)`,
+)
+
+// validMinutesInitialSpeaker は personNameMinutesInitialSpeakerRe の値「<姓>（<字>）」を検証する。
+func validMinutesInitialSpeaker(v string) bool {
+	i := strings.IndexAny(v, "（(")
+	if i <= 0 {
+		return false
+	}
+	sur := v[:i]
+	inner := strings.TrimRight(v[i:], "）)")
+	inner = strings.TrimLeft(inner, "（(")
+	if !dict.IsSurname(sur) || dict.IsCommonWord(sur) || endsWithTitleWord(sur) || !notOrgName(sur) {
+		return false
+	}
+	switch utf8.RuneCountInString(inner) {
+	case 1:
+		// 名の頭の 1 字（「頼」「次」「富」）は一般語の辞書にもあるので一般語の検査はせず、続き・代理・
+		// 前職のような注記の字だけを除く。
+		return !minutesInitialStop[inner]
+	case 2:
+		return !dict.IsCommonWord(inner)
+	}
+	return false
+}
+
+// minutesInitialStop は「○<姓>（<字>）委員」の括弧に来ても名の頭の字ではない注記の字。
+var minutesInitialStop = map[string]bool{"続": true, "代": true, "副": true, "前": true, "元": true, "新": true, "故": true, "旧": true, "仮": true, "略": true}
