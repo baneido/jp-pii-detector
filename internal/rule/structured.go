@@ -250,8 +250,25 @@ func ValidSectionName(v string) bool {
 			return false
 		}
 	}
+	// 「<学部・部署> <職名>」（「法学部 助教」）は所属と職名の並びで、氏名ではない。「助教」は名の辞書
+	// （SudachiDict 由来）にもあるため、片側の辞書一致で通っていた（2026-12-01 に公開文書 2,118 件の人手確認で、
+	// 大学の研究者紹介の「研究者情報」見出しの次の行で実測した偽陽性）。2 語目が職名そのものなら棄却する。
+	if f := strings.Fields(v); len(f) == 2 && isExactPersonTitleWord(f[1]) {
+		return false
+	}
 	return ValidCrossLineName(v) || validSpacedNameOneSideDict(v) || ValidUncommonSpacedName(v)
 }
+
+var personTitleWordSet = func() map[string]bool {
+	m := map[string]bool{}
+	for _, t := range strings.Split(personTitleWords, "|") {
+		m[t] = true
+	}
+	return m
+}()
+
+// isExactPersonTitleWord は w が職名（personTitleWords）そのものかを返す。
+func isExactPersonTitleWord(w string) bool { return personTitleWordSet[w] }
 
 // startsWithNonInitialKana は語が、日本語の語の頭に来ない仮名（促音・拗音の小書き・撥音・長音）で始まるかを返す。
 func startsWithNonInitialKana(w string) bool {

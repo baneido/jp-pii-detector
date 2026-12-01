@@ -1166,23 +1166,25 @@ var (
 	//  - 登壇・起立の注記「〔国務大臣<氏名>君登壇〕」「〔<氏名>君起立〕」
 	//  - 議長の指名「…君）　<氏名>君。」と、議案の提出者「（<氏名>君外二名提出）」
 	//  - 出席者・投票者の名簿「<姓>　<名>君　　　<姓>　<名>君」（前後が空白か行頭・行末）
+	// 姓の途中の小書きの「ッ」（「三ッ林」「三ッ矢」。辞書は「三ツ林」で収録し、dict の照合で畳む）と、名簿の
+	// 「<姓><ひらがな>子君」（「<姓>とも子君」）も通す（2026-12-01 に公開文書 2,118 件の人手確認で実測した見逃し）。
 	personNameKunSpeakerParenRe = regexp.MustCompile(
-		`^[ ]*[○〇◯](?:[` + kanji + `]{1,15})?[（(]([` + kanji + hiragana + `][` + kanji + hiragana + ` ]{1,11}?)君[）)]`,
+		`^[ ]*[○〇◯](?:[` + kanji + `]{1,15})?[（(]([` + kanji + hiragana + `][` + kanji + hiragana + `ッ ]{1,11}?)君[）)]`,
 	)
 	personNameKunSpeakerRe = regexp.MustCompile(
-		`^[ ]*[○〇◯]([` + kanji + `][` + kanji + hiragana + ` ]{1,11}?)君(?:[ ]|$)`,
+		`^[ ]*[○〇◯]([` + kanji + `][` + kanji + hiragana + `ッ ]{1,11}?)君(?:[ ]|$)`,
 	)
 	personNameKunTodanRe = regexp.MustCompile(
-		`〔(?:[` + kanji + `]{0,12}?(?:大臣|長官|副長官|政務官|委員長|議長|参考人|総裁|局長|理事長))?([` + kanji + `][` + kanji + hiragana + ` ]{1,11}?)君(?:登壇|起立)`,
+		`〔(?:[` + kanji + `]{0,12}?(?:大臣|長官|副長官|政務官|委員長|議長|参考人|総裁|局長|理事長))?([` + kanji + `][` + kanji + hiragana + `ッ ]{1,11}?)君(?:登壇|起立)`,
 	)
 	personNameKunCallRe = regexp.MustCompile(
-		`君[）)][ ]*([` + kanji + hiragana + `][` + kanji + hiragana + ` ]{1,11}?)君。`,
+		`君[）)][ ]*([` + kanji + hiragana + `][` + kanji + hiragana + `ッ ]{1,11}?)君。`,
 	)
 	personNameKunBillRe = regexp.MustCompile(
 		`[（(]([` + kanji + `][` + kanji + hiragana + ` ]{1,11}?)君外[一二三四五六七八九十0-9]+名`,
 	)
 	personNameKunRosterRe = regexp.MustCompile(
-		`(?:^|[ ])[ ]*([` + kanji + `]{1,4}[ ]+[` + kanji + hiragana + `]{1,4}|[` + kanji + `]{2,6}|[` + kanji + `]{1,3}[` + hiragana + `]{2,4})君(?:[ ]|$)`,
+		`(?:^|[ ])[ ]*([` + kanji + `]ッ?[` + kanji + `]{0,3}[ ]+[` + kanji + hiragana + `]{1,4}|[` + kanji + `]ッ?[` + kanji + `]{1,5}|[` + kanji + `]{1,3}[` + hiragana + `]{2,4}子?)君(?:[ ]|$)`,
 	)
 	personNameCommitteeListRe = regexp.MustCompile(
 		`(?:^|[、,，：:＞>]|[ ])[ ]*([` + kanji + `]{3,8}?)(?:副委員長|委員長|副会長|会長|副議長|議長|委員)`,
@@ -2275,6 +2277,16 @@ func Builtin() []Rule {
 						`[` + kanji + hiraganaNoParticle + katakana + `0-9-]{0,30}?` +
 						banchiDash + `)`,
 				), Base: High, Validate: notCalendarDateBanchi},
+				// 町名と番地の間の空白 1 つ（「<県><郡><町><町名> 360-1」「<都><市><町名> 2-2」）。2026-12-01 に
+				// 公開文書 2,118 件の人手確認で、役所・大学の所在地に 31 か所あり全モードで見逃していたのを実測した。
+				// 空白の前を漢字・カタカナの町名に限り、市区町村の直後が実在の町字名で始まること
+				// （notCalendarDateBanchiAndRealTown）を要求する（「<区>大会 3-1」のような得点は通さない）。
+				{Re: regexp.MustCompile(
+					`((?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)` +
+						`[` + kanji + hiragana + katakana + `0-9A-Za-z]{1,20}?[市区町村]` +
+						`[` + kanji + katakana + `]{1,12}[ 　]` +
+						banchiDash + `)(?:$|[^0-9-])`,
+				), Base: High, Validate: notCalendarDateBanchiAndRealTown},
 			},
 		},
 		{
@@ -3121,6 +3133,8 @@ func Builtin() []Rule {
 				{Re: personNameJudgeSameRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: requireJudgeLine},
 				{Re: personNameSenseiParticleRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: rejectSenseiFragment},
 				{Re: personNameSpeakerParenRe, Base: Medium, Validate: validSpeakerParenName, ValidateLine: rejectTrailingKun},
+				// 衆議院の会議録の「○<姓>（<名の頭の字>）委員」（name_minutes_context.go。2026-12-01 に実測した見逃し）。
+				{Re: personNameMinutesInitialSpeakerRe, Base: Medium, Validate: validMinutesInitialSpeaker},
 				{Re: personNameTitleNoNameRe, Base: Medium, Validate: validSelfIntroName, ValidateLine: rejectPostTitleFragment},
 				{Re: personNameGiinLineRe, Base: Medium, Validate: validSpeakerParenName},
 				{Re: personNameSelfIntroRe, Base: Medium, Validate: validSelfIntroName},
