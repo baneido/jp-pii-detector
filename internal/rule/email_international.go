@@ -15,6 +15,22 @@ import (
 // 2026-11-25 に大学の連絡先一覧「ライブラリー<アドレス>」で実測し、ライブラリー・図書館・部・室を足した。
 const emailGluedOrgLabels = `役場|役所|事務局|事務所|窓口|担当|センター|ライブラリー|図書館|課|係|部|室`
 
+// 2026-12-02 に市の問い合わせ先で「TEL：<市外局番>-<局番>-<番号><ローカル部>@<ドメイン>」（電話番号とアドレスが
+// 区切りなしで続く。1 文書に 38 か所）を実測した。emailASCIIRe はローカル部に電話番号まで含めて報告していた
+// （範囲のずれ）。電話番号の形の直後に英字で始まるローカル部が続くときは、emailGluedPhoneRe が電話番号を
+// 除いたアドレスを報告し、emailASCIIRe 側の値は rejectGluedPhoneLocal で棄却する。
+// 「03-1234-56789@…」のように電話番号の形の後ろが数字のものは従来どおり emailASCIIRe が拾う。
+var (
+	emailGluedPhonePrefixRe = regexp.MustCompile(`^0\d{1,4}-\d{1,4}-\d{4}[A-Za-z]`)
+	emailGluedPhoneRe       = regexp.MustCompile(`(?:^|[^0-9A-Za-z._%+-])0\d{1,4}-\d{1,4}-\d{4}([A-Za-z][A-Za-z0-9._%+-]*@[A-Za-z0-9.-]+\.[A-Za-z]{2,})(?:[^\p{L}\p{N}_%+:-]|[\p{Han}\p{Hiragana}\p{Katakana}]|$)`)
+)
+
+// rejectGluedPhoneLocal は emailASCIIRe の値のうち、ローカル部が「電話番号の形 + 英字」で始まるもの
+// （emailGluedPhoneRe が電話番号を除いて報告する）を棄却する。
+func rejectGluedPhoneLocal(line string, start, end int) bool {
+	return !emailGluedPhonePrefixRe.MatchString(line[start:end])
+}
+
 var (
 	// ASCII メールの境界には全Unicode Letter/Numberを含める。高再現率モードが
 	// 無効でも、EAI/confusable候補のASCII接尾部だけを通常メールとして
@@ -440,3 +456,7 @@ func rejectEmailFormExample(line string, start, end int) bool {
 	}
 	return true
 }
+
+// phoneGluedLabelRe は区切りなしで連絡先のラベル語・メールアドレスが直後に続く固定電話の番号
+// （jp-phone-number。builtin.go の区切りあり固定電話のパターンを参照）。
+var phoneGluedLabelRe = regexp.MustCompile(`(?:^|[^0-9])(0\d{1,4}-\d{1,4}-\d{4})(?:FAX|Fax|fax|TEL|Tel|tel|E-?[Mm]ail|e-?mail|MAIL|Mail|[A-Za-z][A-Za-z0-9._%+-]*@[A-Za-z0-9-]+\.)`)
