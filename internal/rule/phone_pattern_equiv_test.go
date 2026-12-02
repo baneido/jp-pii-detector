@@ -54,6 +54,8 @@ func legacyPhonePatternsRaw() []Pattern {
 			ValidateLine: rejectSeparatedDigitGroup("/", 1)},
 		{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`0[5-9]0\d{8}`), Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly},
 		{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}-\d{1,4}-\d{3,4}`), Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly},
+		// 2026-12-02: 区切りなしで連絡先のラベル語・メールアドレスが直後に続く固定電話（phoneGluedLabelRe）。
+		{Re: phoneGluedLabelRe, Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly},
 		{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}\.\d{1,4}\.\d{3,4}`), Base: Medium,
 			ValidateLine: rejectSeparatedDigitGroup(".", 1)},
 		{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}\.\d{1,4}-\d{3,4}`), Base: Medium,
@@ -528,6 +530,8 @@ func phoneEquivalenceCorpus() []string {
 			"(0"+next(2)+") "+next(4)+"-"+next(4),
 			"0"+next(9),
 			"+81-"+next(2)+"-"+next(4)+"-"+next(4),
+			"0"+next(2)+"-"+next(3)+"-"+next(4)+"FAX：",
+			"0"+next(2)+"-"+next(3)+"-"+next(4)+"kansa"+"@city.minami.lg.jp",
 		)
 	}
 
@@ -539,6 +543,8 @@ func phoneEquivalenceCorpus() []string {
 	suffixes := []string{
 		"", " ", "\t", ",", "\"", ")", "]", "/", "-", "_", "x", "A", "9", "0", ".",
 		" 円", "件", " (自宅)", "\n", ";",
+		// 区切りなしで続く連絡先のラベル語・メールアドレス（phoneGluedLabelRe）。
+		"FAX：", "kansa" + "@city.minami.lg.jp",
 	}
 	lines := make([]string, 0, len(values)*3+4096)
 	for i, v := range values {

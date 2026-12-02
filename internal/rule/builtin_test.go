@@ -928,11 +928,12 @@ func TestPhoneNumberPatternsUseAdjacentLabelOnlyMode(t *testing.T) {
 	// このテストも検出漏れ（下の「想定パターンが見つからない」失敗）で
 	// 追随を促される。
 	wantAdjacentLabelOnly := map[string]bool{
-		dgNoDigitBeforeNoAlnumHyphenAfter(`0[5-9]0-\d{4}-\d{4}`).String():                      true,
-		dgNoDigitBeforeNoAlnumHyphenAfter(`0[5-9]0[ .]\d{4}[ .]\d{4}`).String():                false,
-		dgNoDigitBeforeNoAlnumHyphenAfter(`0[5-9]0/\d{4}/\d{4}`).String():                      false,
-		dgNoDigitBeforeNoAlnumHyphenAfter(`0[5-9]0\d{8}`).String():                             true,
-		dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}-\d{1,4}-\d{3,4}`).String():                 true,
+		dgNoDigitBeforeNoAlnumHyphenAfter(`0[5-9]0-\d{4}-\d{4}`).String():       true,
+		dgNoDigitBeforeNoAlnumHyphenAfter(`0[5-9]0[ .]\d{4}[ .]\d{4}`).String(): false,
+		dgNoDigitBeforeNoAlnumHyphenAfter(`0[5-9]0/\d{4}/\d{4}`).String():       false,
+		dgNoDigitBeforeNoAlnumHyphenAfter(`0[5-9]0\d{8}`).String():              true,
+		dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}-\d{1,4}-\d{3,4}`).String():  true,
+		phoneGluedLabelRe.String(): true,
 		dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}\.\d{1,4}\.\d{3,4}`).String():               false,
 		dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}\.\d{1,4}-\d{3,4}`).String():                false,
 		dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}-\d{1,4}\.\d{3,4}`).String():                false,

@@ -2065,6 +2065,11 @@ func phoneRules() []Rule {
 			literals: []string{"-"},
 			patterns: []Pattern{
 				{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}-\d{1,4}-\d{3,4}`), Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly},
+				// 2026-12-02 に市の問い合わせ先で「TEL：<番号>FAX：<番号><アドレス>」（電話・FAX・メールが区切りなしで
+				// 続く。1 文書に 38 行）を実測した。右の境界が英字なので上のパターンでは落ちていた。直後が連絡先の
+				// ラベル語（FAX・TEL・Mail）か、メールアドレスのローカル部（英字で始まり @ まで）のときだけ拾う
+				// （phoneGluedLabelRe。「03-1234-5678abc」のような英数字のトークンの途中は従来どおり拾わない）。
+				{Re: phoneGluedLabelRe, Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly},
 			},
 		},
 		{
@@ -2433,7 +2438,9 @@ func Builtin() []Rule {
 				// ValidateLine は URL のユーザー情報（"http://gopher@test.com"、
 				// "ssh://git@github.com/user/repo"）を棄却する（OSS コーパスでの実測。
 				// digit_token_guard.go の rejectURLUserinfo 参照）。
-				{Re: emailASCIIRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember)},
+				{Re: emailASCIIRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember, rejectGluedPhoneLocal)},
+				// 電話番号の直後に区切りなしで続くアドレス（email_international.go の emailGluedPhoneRe）。
+				{Re: emailGluedPhoneRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember)},
 				// 「<ローカル部>*<ドメイン>（*を@に置き換えてください）」（email_obfuscated.go）。
 				{Re: emailStarObfuscatedRe, Base: High, ValidateLine: allValidateLine(requireStarInstruction, rejectEmailFormExample)},
 				// 「<ローカル部>[at]<ドメイン>」「<ローカル部>（アットマーク）<ドメイン>」（email_obfuscated.go）。
@@ -3314,6 +3321,10 @@ func Builtin() []Rule {
 				{Re: personNameCommitteeChairSanRe, Base: Medium, Validate: validChairSanName},
 				{Re: personNameJudgeUnableToSignRe, Base: Medium, Validate: validJudgeUnableToSignName},
 				{Re: personNameKaitoRe, Base: Medium, Validate: validLooseTitleName},
+				// 最高裁判所の判決書の末尾の裁判官の並びと、政党の役職名が直結する氏名（2026-12-02 に実測した見逃し）。
+				{Re: personNameJudgeListRe, Base: Medium, Validate: validJudgeListName, ValidateLine: requireJudgeListLine},
+				{Re: personNameJudgeListHeadRe, Base: Medium, Validate: validJudgeListName},
+				{Re: personNamePartyPostRe, Base: Medium, Validate: validLooseTitleName},
 			},
 		},
 		{
