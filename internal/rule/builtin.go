@@ -316,11 +316,13 @@ var (
 	// addressPostalBareNumberRe は jp-address 第 4 エントリ（〒 の直後の、番地が数字だけの住所）。
 	// 2026-11-30 に「住所：<県><市><町名><字名><4 桁の数字>」（ラベルの直後、郵便番号なし）の見逃しを実測し、
 	// 郵便番号の代わりに「住所：」「所在地：」のラベルが直前にある形も加えた。
+	// 2026-12-03 に「〒<郵便番号>　<県><市><町名> 117」「…<字名> 748 番地」のように、町名と数字の間・数字と
+	// 「番地」の間に空白が 1 つ入る所在地（大学・県の施設）の見逃しを実測し、その空白を許した。
 	addressPostalBareNumberRe = regexp.MustCompile(
 		`(?:〒\s*\d{3}-\d{4}|(?:住所|所在地)[ 　]*[:：])\s*(` +
 			`(?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)?` +
 			`[` + kanji + katakana + `]{1,15}[市区町村]` +
-			`[` + kanji + katakana + `]{1,20}?\d{1,5})(?:$|[\s(（,、])`,
+			`[` + kanji + katakana + `]{1,20}?[ 　]?\d{1,5}(?:[ 　]?番地)?)(?:$|[\s(（,、])`,
 	)
 	addressLabeledDashRe = regexp.MustCompile(
 		addressLabeledPrefix + `(` +
@@ -2240,7 +2242,9 @@ func Builtin() []Rule {
 			// 7 桁完全一致（ビットセット生成済みのとき。未生成なら上位 3 桁実在チェック）。
 			Validate: dict.ValidPostalCode,
 			Patterns: []Pattern{
-				{Re: dg(`〒\s?\d{3}-?\d{4}`), Base: High},
+				// 「〒<3 桁> - <4 桁>」のようにハイフンの前後に空白 1 つが入る表記も許す（2026-12-03 に企業の
+				// 所在地で実測した見逃し。〒 の直後に限るので、数式・範囲の「100 - 2000」は通らない）。
+				{Re: dg(`〒\s?\d{3}(?:-| - | -|- )?\d{4}`), Base: High},
 				// dgNoAlnumHyphen で英数字・ハイフン連結トークンの内部を除外する
 				// （型番やリビジョン番号のような、英数字とハイフンで連結された長い
 				// トークンから 3-4 桁部分だけを郵便番号として切り出さないため）。
@@ -3158,7 +3162,13 @@ func Builtin() []Rule {
 				// 登壇の注記は発言者ラベルと同じく強い形なので、同じ検証を使う（2026-11-26 に実測した見逃し）。
 				{Re: personNameKunTodanRe, Base: Medium, Validate: validKunStructuredName(true)},
 				{Re: personNameKunCallRe, Base: Medium, Validate: validKunOrKanaGivenName},
-				{Re: personNameKunBillRe, Base: Medium, Validate: validKunName},
+				// 「<氏名>君外<n>名提出」はひらがなの名（「<姓>みどり君外」）も通す（2026-12-03 に実測した見逃し）。
+				{Re: personNameKunBillRe, Base: Medium, Validate: validKunOrKanaGivenName},
+				// 請願の「（<氏名>君紹介）」、「これにて<氏名>君の質疑」、官職名に地続きの「審議官<氏名>君、」
+				// （name_minutes_context.go。2026-12-03 に実測した見逃し）。
+				{Re: personNameKunShokaiRe, Base: Medium, Validate: validKunOrKanaGivenName},
+				{Re: personNameKunQuestionEndRe, Base: Medium, Validate: validKunOrKanaGivenName},
+				{Re: personNameOfficialGluedKunRe, Base: Medium, Validate: validKunName},
 				// 「副社長<氏名>君に」「研究代表者 <氏名>（」（name_minutes_context.go。2026-11-28 に実測した見逃し）。
 				{Re: personNameTitleGluedKunRe, Base: Medium, Validate: validKunName},
 				{Re: personNameResearchLeadRe, Base: Medium, Validate: validFullSplitOrSpacedSurnameGiven},
@@ -3317,6 +3327,10 @@ func Builtin() []Rule {
 				{Re: personNameHeadSpacedLineRe, Base: Medium, Validate: validHeadSpacedName},
 				// 2026-11-26 の公開文書の確認で実測した見逃し（name_signature_context.go）。
 				{Re: personNameJudgeSignatureSpacedRe, Base: Medium, Validate: validJudgeSignatureName},
+				// 行頭の氏名 + 所属 + 職名で終わる教員一覧の行（name_affil_context.go。2026-12-03 に実測した見逃し）。
+				{Re: personNameLeadingAffilTitleRe, Base: Medium, Validate: validPersonNameFullSplit},
+				// 名がひらがなの署名（name_signature_context.go。2026-12-03 に実測した見逃し）。
+				{Re: personNameJudgeSignatureKanaGivenRe, Base: Medium, Validate: validJudgeSignatureKanaGiven},
 				// 2026-11-30 の公開文書の確認で実測した見逃し（name_chair_judge_context.go）。
 				{Re: personNameCommitteeChairSanRe, Base: Medium, Validate: validChairSanName},
 				{Re: personNameJudgeUnableToSignRe, Base: Medium, Validate: validJudgeUnableToSignName},

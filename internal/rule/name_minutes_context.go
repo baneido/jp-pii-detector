@@ -220,3 +220,29 @@ func validMinutesInitialSpeaker(v string) bool {
 
 // minutesInitialStop は「○<姓>（<字>）委員」の括弧に来ても名の頭の字ではない注記の字。
 var minutesInitialStop = map[string]bool{"続": true, "代": true, "副": true, "前": true, "元": true, "新": true, "故": true, "旧": true, "仮": true, "略": true}
+
+// 2026-12-03 に公開文書（国会会議録 2023〜2025 年、130 件）で実測した既定モードの見逃し。
+// どれも会議録の定型で、氏名の左右の手がかりが決まっている。値は姓名辞書の完全分割、
+// 「<辞書の姓> <名>」、または「<辞書の姓> + ひらがなの名」（validKunOrKanaGivenName）に限る。
+var (
+	// personNameKunShokaiRe は請願の一覧の「…に関する請願（<氏名>君紹介）（第一四〇九号）」
+	// 「同（<氏名>君紹介）（第一四一〇号）」。会議録 10 件に 416 か所あり、全モードで 0 件だった。
+	// 括弧と「君紹介」で囲まれるので値の範囲が決まる。
+	personNameKunShokaiRe = regexp.MustCompile(
+		`[（(]([` + kanji + `][` + kanji + hiragana + `ッ ]{1,11}?)君紹介[）)]`,
+	)
+	// personNameKunQuestionEndRe は委員会の「これにて<氏名>君の質疑は終了いたしました」。
+	// 会議録 10 件に 110 か所あり、全モードで 0 件だった（姓だけの「これにて<姓>君の」は検証で落ちる）。
+	personNameKunQuestionEndRe = regexp.MustCompile(
+		`これにて([` + kanji + `][` + kanji + hiragana + `ッ ]{1,11}?)君の質疑`,
+	)
+	// personNameOfficialGluedKunRe は政府参考人の出席要求の「…大臣官房審議官<姓><名>君、…局長<姓><名>君
+	// 外十名の出席を求め」のように、官職名に氏名が地続きで続き「君」+ 読点・「外<n>名」・「及び」・
+	// 「の出席」で終わる形。personNameTitleGluedKunRe（社長・参考人など）と同じ考え方で、官職名を左の
+	// 手がかりにする。会議録で 158 か所あり、検出は 1 か所だった。値は 3〜6 字の漢字。
+	// 「官房長官」は「官房長」より先に置く（「内閣官房長官<氏名>君」の値に「官」を含めないため）。
+	personNameOfficialGluedKunRe = regexp.MustCompile(
+		`(?:官房長官|総括審議官|審議官|局次長|局長|次長|統括官|調整官|官房長|部長|課長|長官|総裁|理事長|室長|所長|参事官|政策官)` +
+			`([` + kanji + `]{3,6})君(?:、|外[一二三四五六七八九十0-9]+名|及び|の出席)`,
+	)
+)

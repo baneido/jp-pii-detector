@@ -64,3 +64,29 @@ func validJudgeSignatureName(v string) bool {
 	}
 	return false
 }
+
+// personNameJudgeSignatureKanaGivenRe は判決書の末尾の署名で、名がひらがなの「裁判官   <姓>   しのぶ」
+// 「裁判官   <姓の 1 字目>   <2 字目>   あ   ゆ   み」。personNameJudgeSignatureSpacedRe は漢字だけを
+// 見るため、2026-12-03 に公開文書（裁判例 125 件）で 4 人（無作為サンプルの正解では 2 人）を全モードで
+// 取りこぼしていた。行全体が「裁判官」+ 氏名だけという同じ強い形に限り、漢字の部分が辞書の姓で、
+// ひらがなの部分が 2〜5 字であること（validJudgeSignatureKanaGiven）を要求する。
+var personNameJudgeSignatureKanaGivenRe = regexp.MustCompile(
+	`^[ ]*(?:裁判長裁判官|裁判官)[ ]{2,}((?:[` + kanji + `][ ]{0,16}){0,3}[` + kanji + `][ ]{1,16}[` + hiragana + `](?:[ ]{0,16}[` + hiragana + `]){1,4})[ ]*$`,
+)
+
+// validJudgeSignatureKanaGiven は personNameJudgeSignatureKanaGivenRe の値の検証。空白を除いた漢字の
+// 部分が辞書の姓で、ひらがなの部分が 2〜5 字のときだけ通す（ひらがなの名は一般語と同形のものが多い
+// ため一般語の辞書では落とさない。行全体が署名という形で区別する）。
+func validJudgeSignatureKanaGiven(v string) bool {
+	joined := strings.Join(strings.Fields(v), "")
+	rs := []rune(joined)
+	i := 0
+	for i < len(rs) && !(rs[i] >= 0x3041 && rs[i] <= 0x3096) {
+		i++
+	}
+	sur, given := string(rs[:i]), rs[i:]
+	if sur == "" || len(given) < 2 || len(given) > 5 || !dict.IsSurname(sur) || !notOrgName(sur) {
+		return false
+	}
+	return true
+}

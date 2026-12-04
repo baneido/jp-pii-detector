@@ -201,3 +201,13 @@ func DeceasedNoticeNear(line string, start, end int) bool {
 	}
 	return false
 }
+
+// personNameLeadingAffilTitleRe は大学の教員一覧の「<姓><名> <学院・研究科> <系・専攻> <職名>」のように、
+// 行頭の氏名の後に所属と職名が空白区切りで続き、職名で行が終わる形（person-name-role-label）。
+// 2026-12-03 に公開文書（大学の受賞・着任のお知らせ）で 8 人を全モードで取りこぼしていた。所属の
+// 末尾（学院・学部・研究科・研究所・研究院・センター）と行末の職名の両方を要求し、値は 3〜6 字の漢字で
+// 姓名辞書の完全分割に限る（「研究室 理学院 …」のような一般語は完全分割を通らない）。
+var personNameLeadingAffilTitleRe = regexp.MustCompile(
+	`^[ ]*([` + kanji + `]{3,6})[ ]+[` + kanji + katakana + `・]{1,15}(?:学院|学部|研究科|研究所|研究院|センター)` +
+		`(?:[ ]+[` + kanji + katakana + `・]{1,15})?[ ]+(?:特任教授|特任准教授|特任講師|特任助教|教授|准教授|講師|助教|助手|研究員)[ ]*$`,
+)
