@@ -40,10 +40,19 @@ func validJudgeListName(v string) bool {
 		return false
 	}
 	if f := strings.Fields(v); len(f) == 2 {
-		return validPersonNameFullSplit(f[0] + " " + f[1])
+		// 2026-12-04: pdftotext が名の途中に空白を入れる「<姓><名の前半> <名の後半>」（PDF の字間）も、
+		// 空白を除いた全体が姓名辞書で完全分割できれば通す。
+		return validPersonNameFullSplit(f[0]+" "+f[1]) || validPersonNameFullSplit(f[0]+f[1])
 	}
 	return validPersonNameFullSplit(v)
 }
+
+// personNameJudgeDotRe は判決書の「（裁判長裁判官・<姓><名>，裁判官・<姓><名>，…）」のように、
+// 「裁判官」と氏名を中黒でつなぐ表記（2026-12-04 に下級審の判決書で実測した見逃し）。
+// 値は validJudgeListName（姓名辞書の完全分割）。
+var personNameJudgeDotRe = regexp.MustCompile(
+	`裁判官[・･]([` + kanji + `]{2,6})(?:[，,、）)]|$)`,
+)
 
 // personNamePartyPostRe は「自民党・<姓><名>政調会長に要望書を提出」のように、政党の役職名が氏名に直結する形
 // （2026-12-02 に業界団体のニュースで実測した見逃し。「<氏名>会長」「<氏名>会頭」は既存のパターンが拾う）。

@@ -710,6 +710,20 @@ func rejectAddressNonAddressNumber(line string, start, end int) bool {
 	return true
 }
 
+// numberedFacilityRe は「<市>第<n>－<n>号公共緑地」のように、市区町村名の直後に「第<n>-<n>号」が続く
+// 施設の番号（2026-12-04 にオープンデータの公園一覧 CSV で 60 か所を実測した高再現率モードの偽陽性）。
+// 実在の住所では市区町村名の直後に「第<n>-<n>号」は来ない（岩手の「第<n>地割」は町名の後に続き、号で終わらない）。
+var numberedFacilityRe = regexp.MustCompile(`[市区町村]第[0-9０-９]+[-－‐ー][0-9０-９]+号?$`)
+
+// rejectNumberedFacility は numberedFacilityRe に当たり、値か直後が「号」で終わるものを棄却する。
+func rejectNumberedFacility(line string, start, end int) bool {
+	v := line[start:end]
+	if !numberedFacilityRe.MatchString(v) {
+		return true
+	}
+	return !strings.HasSuffix(v, "号") && !strings.HasPrefix(line[end:], "号")
+}
+
 // rejectPublicHousingName は「<地名>市営住宅<棟>-<号室>他空室改修工事」「<地名>町営住宅<n>号」のように、
 // 公営住宅の名前と棟・号室の番号を住所とした値を棄却する（2026-11-30 に市の入札結果で実測した高再現率
 // モードの偽陽性。「深津市営住宅」は「津市」に後方一致して市区町村の検証を通っていた）。
