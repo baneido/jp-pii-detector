@@ -318,10 +318,12 @@ var (
 	// 郵便番号の代わりに「住所：」「所在地：」のラベルが直前にある形も加えた。
 	// 2026-12-03 に「〒<郵便番号>　<県><市><町名> 117」「…<字名> 748 番地」のように、町名と数字の間・数字と
 	// 「番地」の間に空白が 1 つ入る所在地（大学・県の施設）の見逃しを実測し、その空白を許した。
+	// 2026-12-04 に「〒<郵便番号>　<県>さいたま市<区><町名><番地>」「…<郡>東みよし町<町名><番地>」のように、
+	// 市町村名にひらがなを含む所在地の見逃し（6 文書 7 か所）を実測し、市町村名にひらがなを許した。
 	addressPostalBareNumberRe = regexp.MustCompile(
 		`(?:〒\s*\d{3}-\d{4}|(?:住所|所在地)[ 　]*[:：])\s*(` +
 			`(?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)?` +
-			`[` + kanji + katakana + `]{1,15}[市区町村]` +
+			`[` + kanji + hiragana + katakana + `]{1,15}[市区町村]` +
 			`[` + kanji + katakana + `]{1,20}?[ 　]?\d{1,5}(?:[ 　]?番地)?)(?:$|[\s(（,、])`,
 	)
 	addressLabeledDashRe = regexp.MustCompile(
@@ -2391,15 +2393,15 @@ func Builtin() []Rule {
 				// あり、不一致は棄却ではなく Medium への据え置きにしかならない
 				// ため recall には影響しない（dict.MunicipalityThenTownMatch の
 				// コメント参照）。
-				{Re: addressHighRecallMarkedRe, Base: High, Validate: dict.MunicipalityThenTownMatch, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectStatTableChome)},
-				{Re: addressHighRecallMarkedRe, Base: Medium, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectStatTableChome)},
+				{Re: addressHighRecallMarkedRe, Base: High, Validate: dict.MunicipalityThenTownMatch, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectStatTableChome, rejectNumberedFacility)},
+				{Re: addressHighRecallMarkedRe, Base: Medium, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectStatTableChome, rejectNumberedFacility)},
 				// マーカーなしダッシュ連結にも同じ twin 方式を適用する。High 側の
 				// Validate は notCalendarDateBanchiAndRealTown（notCalendarDateBanchi と
 				// dict.MunicipalityThenTownMatch の AND 合成）を使い、ISO 日付棄却が
 				// High 側でも失われないようにする（経緯・理由は
 				// addressHighRecallDashRe・notCalendarDateBanchiAndRealTown 各コメント参照）。
-				{Re: addressHighRecallDashRe, Base: High, Validate: notCalendarDateBanchiAndRealTown, ValidateLine: rejectPublicHousingName},
-				{Re: addressHighRecallDashRe, Base: Medium, Validate: notCalendarDateBanchi, ValidateLine: rejectPublicHousingName},
+				{Re: addressHighRecallDashRe, Base: High, Validate: notCalendarDateBanchiAndRealTown, ValidateLine: allValidateLine(rejectPublicHousingName, rejectNumberedFacility)},
+				{Re: addressHighRecallDashRe, Base: Medium, Validate: notCalendarDateBanchi, ValidateLine: allValidateLine(rejectPublicHousingName, rejectNumberedFacility)},
 			},
 		},
 		{
@@ -2994,7 +2996,7 @@ func Builtin() []Rule {
 			ID:          "person-name-role-label",
 			Description: "氏名（担当者・宛名ラベル付き）",
 			Prefilter:   PrefilterCJK,
-			PrefilterLiterals: []string{"会長", "委員", "議長", "君", "担当", "宛名", "連絡先", "医長", "務め", "拝命", "左", "右", "中央", "役員", "薬剤師", "看護師", "代表", "代 表", "取締役", "監査役", "弁護士", "弁理士", "司法書士", "行政書士", "税理士", "公認会計士", "社会保険労務士", "裁判官", "長 ", "申立人", "請求人", "原告", "被告", "控訴人", "上告人", "総代", "こと", "個人", "業者", "業 者", "業  者", "内線", "（以下「", "(以下「", "官 ", "業務禁止", "(", "（", "長 ", "官", "責任者", "担当役", "知事", "知 事", "教授", "講師", "長：", "長:", "頭取：", "CEO", "ＣＥＯ", "番", "長 :", "講演者", "審査員", "コーディネーター", "ファシリテーター", "オブザーバー", "パネリスト", "氏", "届", "監督", "先生", "講 師", "ゲスト", "登壇", "聞き手", "進行役", "さん×", "さん ×", "選手", "議員", "理事", "監事", "幹事", "様", "館長", "顧問", "［", "[", "】", "年 ", "会社：", "会社:", "事務所：", "事務所:", "教諭", "助教", "候補", "学長", "市長", "町長", "村長", "施設長", "所長", "院長", "園長", "校長", "社長", "センター長", "教育長", "補佐", "大臣", "総長", "研究員", "助教", "甲", "乙", "丙", "丁", "である", "との間", "さん", "部長", "科長", "長官", "頭取", "院生", "就任", "選任", "再任", "託者", "任者", "借主", "貸主", "買主", "売主", "賃借人", "賃貸人", "雇用主", "従業員", "労働者", "者の", "者は", "人の", "人は", "歳の", "者:", "者：", "人:", "人：", "者 :", "人 :", " 様", " 氏", "次長", "局長", "室長", "審議官", "統括官", "参事官", "代理", "代行", "相談役", "課長", "TEL", "Tel", "電話", "メール", "作者", "著者", "撮影", "司会", "モデレーター", "文責", "演者", "発表者", "受賞者", "報告者", "執筆者", "会員", "首相", "総理", "大統領", "区長", "党首", "県議", "市議", "学芸員", "医師", "職員", "主事", "主査", "主任", "役の",
+			PrefilterLiterals: []string{"会長", "大使", "公使", "総領事", "委員", "議長", "君", "担当", "宛名", "連絡先", "医長", "務め", "拝命", "左", "右", "中央", "役員", "薬剤師", "看護師", "代表", "代 表", "取締役", "監査役", "弁護士", "弁理士", "司法書士", "行政書士", "税理士", "公認会計士", "社会保険労務士", "裁判官", "長 ", "申立人", "請求人", "原告", "被告", "控訴人", "上告人", "総代", "こと", "個人", "業者", "業 者", "業  者", "内線", "（以下「", "(以下「", "官 ", "業務禁止", "(", "（", "長 ", "官", "責任者", "担当役", "知事", "知 事", "教授", "講師", "長：", "長:", "頭取：", "CEO", "ＣＥＯ", "番", "長 :", "講演者", "審査員", "コーディネーター", "ファシリテーター", "オブザーバー", "パネリスト", "氏", "届", "監督", "先生", "講 師", "ゲスト", "登壇", "聞き手", "進行役", "さん×", "さん ×", "選手", "議員", "理事", "監事", "幹事", "様", "館長", "顧問", "［", "[", "】", "年 ", "会社：", "会社:", "事務所：", "事務所:", "教諭", "助教", "候補", "学長", "市長", "町長", "村長", "施設長", "所長", "院長", "園長", "校長", "社長", "センター長", "教育長", "補佐", "大臣", "総長", "研究員", "助教", "甲", "乙", "丙", "丁", "である", "との間", "さん", "部長", "科長", "長官", "頭取", "院生", "就任", "選任", "再任", "託者", "任者", "借主", "貸主", "買主", "売主", "賃借人", "賃貸人", "雇用主", "従業員", "労働者", "者の", "者は", "人の", "人は", "歳の", "者:", "者：", "人:", "人：", "者 :", "人 :", " 様", " 氏", "次長", "局長", "室長", "審議官", "統括官", "参事官", "代理", "代行", "相談役", "課長", "TEL", "Tel", "電話", "メール", "作者", "著者", "撮影", "司会", "モデレーター", "文責", "演者", "発表者", "受賞者", "報告者", "執筆者", "会員", "首相", "総理", "大統領", "区長", "党首", "県議", "市議", "学芸員", "医師", "職員", "主事", "主査", "主任", "役の",
 				// 2026-11-23 に足したパターン（name_selforg_context.go）の必須リテラル。
 				"監修", "執筆", "取材", "翻訳", "対談", "鼎談", "座談会", "トーク", "紹介", "スタッフ", "メンバー", "師長", "士長", "係長", "主幹",
 				// 2026-11-30 に足したパターン（name_chair_judge_context.go）の必須リテラル。
@@ -3168,6 +3170,7 @@ func Builtin() []Rule {
 				// （name_minutes_context.go。2026-12-03 に実測した見逃し）。
 				{Re: personNameKunShokaiRe, Base: Medium, Validate: validKunOrKanaGivenName},
 				{Re: personNameKunQuestionEndRe, Base: Medium, Validate: validKunOrKanaGivenName},
+				{Re: personNameKunPartyTimeRe, Base: Medium, Validate: validKunOrKanaGivenName},
 				{Re: personNameOfficialGluedKunRe, Base: Medium, Validate: validKunName},
 				// 「副社長<氏名>君に」「研究代表者 <氏名>（」（name_minutes_context.go。2026-11-28 に実測した見逃し）。
 				{Re: personNameTitleGluedKunRe, Base: Medium, Validate: validKunName},
@@ -3338,6 +3341,8 @@ func Builtin() []Rule {
 				// 最高裁判所の判決書の末尾の裁判官の並びと、政党の役職名が直結する氏名（2026-12-02 に実測した見逃し）。
 				{Re: personNameJudgeListRe, Base: Medium, Validate: validJudgeListName, ValidateLine: requireJudgeListLine},
 				{Re: personNameJudgeListHeadRe, Base: Medium, Validate: validJudgeListName},
+				{Re: personNameJudgeDotRe, Base: Medium, Validate: validJudgeListName},
+				{Re: personNameDiplomatRe, Base: Medium, Validate: validLooseTitleName},
 				{Re: personNamePartyPostRe, Base: Medium, Validate: validLooseTitleName},
 			},
 		},

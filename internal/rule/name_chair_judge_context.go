@@ -28,6 +28,12 @@ var (
 	personNameKaitoRe = regexp.MustCompile(
 		`(?:^|[^` + kanji + hiragana + katakana + `]|[のとは])([` + kanji + `]{3,6}?)(?:副会頭|会頭)(?:[ 、。・，,）)（(がはのをにともへ]|$)`,
 	)
+	// personNameDiplomatRe は「在<国名>日本国大使館の<姓><名>公使は」のように、外交官の官職名が氏名に直結する形
+	// （2026-12-04 に業界団体のニュースで実測した見逃し）。値は personNameKaitoRe と同じく姓名辞書の完全分割で、
+	// 「日本国大使」「特命全権大使」のような語は分割できないので落ちる。
+	personNameDiplomatRe = regexp.MustCompile(
+		`(?:^|[^` + kanji + hiragana + katakana + `]|[のとは])([` + kanji + `]{3,6}?)(?:特命全権大使|大使|公使|総領事)(?:[ 、。・，,）)（(がはのをにともへ]|$)`,
+	)
 )
 
 // validChairSanName は personNameCommitteeChairSanRe の値の検証。

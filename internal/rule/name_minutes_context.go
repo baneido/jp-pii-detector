@@ -236,6 +236,11 @@ var (
 	personNameKunQuestionEndRe = regexp.MustCompile(
 		`これにて([` + kanji + `][` + kanji + hiragana + `ッ ]{1,11}?)君の質疑`,
 	)
+	// personNameKunPartyTimeRe は議院運営委員会の質疑者の割当て「<姓><名>君（自民）　10分以内　総理、文科」のように、
+	// 行頭の氏名に「君（<会派>）」と持ち時間「<n>分以内」が続く形（2026-12-04 に会議録 4 件で 6 か所を実測。全モード 0 件）。
+	personNameKunPartyTimeRe = regexp.MustCompile(
+		`^[ 　]*([` + kanji + `][` + kanji + hiragana + `ッ]{1,7}?)君[（(][^）)]{1,8}[）)][ 　]*[0-9０-９]{1,3}分以内`,
+	)
 	// personNameOfficialGluedKunRe は政府参考人の出席要求の「…大臣官房審議官<姓><名>君、…局長<姓><名>君
 	// 外十名の出席を求め」のように、官職名に氏名が地続きで続き「君」+ 読点・「外<n>名」・「及び」・
 	// 「の出席」で終わる形。personNameTitleGluedKunRe（社長・参考人など）と同じ考え方で、官職名を左の
