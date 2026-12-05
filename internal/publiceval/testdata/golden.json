@@ -42,7 +42,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -82,7 +82,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -90,7 +90,7 @@
         {
           "rule_id": "jp-address",
           "row": {
-            "tp": 49,
+            "tp": 51,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -122,7 +122,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -162,7 +162,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -170,7 +170,7 @@
         {
           "rule_id": "jp-birthdate",
           "row": {
-            "tp": 58,
+            "tp": 60,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -202,7 +202,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -242,7 +242,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -282,7 +282,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -322,7 +322,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -362,7 +362,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -402,7 +402,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -442,7 +442,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -482,7 +482,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -522,7 +522,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 1,
             "confidence_miss": 0
           }
@@ -562,7 +562,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -570,7 +570,7 @@
         {
           "rule_id": "jp-phone-number",
           "row": {
-            "tp": 57,
+            "tp": 58,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -602,7 +602,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -642,7 +642,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -682,7 +682,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -722,7 +722,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -762,7 +762,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -770,7 +770,7 @@
         {
           "rule_id": "person-name-role-label",
           "row": {
-            "tp": 491,
+            "tp": 498,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -802,19 +802,19 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
         }
       ],
       "micro": {
-        "tp": 1283,
+        "tp": 1295,
         "fp": 1,
         "fn": 0,
-        "precision": 0.9992211838006231,
+        "precision": 0.9992283950617284,
         "recall": 1,
-        "f1": 0.9996104402025711
+        "f1": 0.9996140486298727
       },
       "micro_span_exact": {
         "tp": 149,
@@ -865,7 +865,7 @@
         "f1": 1
       },
       "auxiliary": {
-        "negatives": 711,
+        "negatives": 720,
         "finding_fp": 1,
         "confidence_miss": 0
       }
@@ -911,7 +911,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -951,7 +951,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -959,7 +959,7 @@
         {
           "rule_id": "jp-address",
           "row": {
-            "tp": 49,
+            "tp": 51,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -991,7 +991,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1031,7 +1031,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1039,7 +1039,7 @@
         {
           "rule_id": "jp-birthdate",
           "row": {
-            "tp": 58,
+            "tp": 60,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -1071,7 +1071,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1111,7 +1111,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1151,7 +1151,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1191,7 +1191,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1231,7 +1231,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1271,7 +1271,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1311,7 +1311,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1351,7 +1351,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1391,7 +1391,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 1,
             "confidence_miss": 0
           }
@@ -1431,7 +1431,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1439,7 +1439,7 @@
         {
           "rule_id": "jp-phone-number",
           "row": {
-            "tp": 57,
+            "tp": 58,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -1471,7 +1471,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1511,7 +1511,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1551,7 +1551,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1591,7 +1591,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1631,7 +1631,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1639,7 +1639,7 @@
         {
           "rule_id": "person-name-role-label",
           "row": {
-            "tp": 491,
+            "tp": 498,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -1671,19 +1671,19 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
         }
       ],
       "micro": {
-        "tp": 1281,
+        "tp": 1293,
         "fp": 1,
         "fn": 2,
-        "precision": 0.999219968798752,
-        "recall": 0.9984411535463756,
-        "f1": 0.9988304093567251
+        "precision": 0.999227202472952,
+        "recall": 0.9984555984555985,
+        "f1": 0.9988412514484357
       },
       "micro_span_exact": {
         "tp": 149,
@@ -1734,7 +1734,7 @@
         "f1": 1
       },
       "auxiliary": {
-        "negatives": 711,
+        "negatives": 720,
         "finding_fp": 1,
         "confidence_miss": 0
       }
@@ -1780,7 +1780,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1820,7 +1820,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1860,7 +1860,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1900,7 +1900,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1908,7 +1908,7 @@
         {
           "rule_id": "jp-address",
           "row": {
-            "tp": 49,
+            "tp": 51,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -1940,7 +1940,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -1980,7 +1980,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2020,7 +2020,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2028,7 +2028,7 @@
         {
           "rule_id": "jp-birthdate",
           "row": {
-            "tp": 58,
+            "tp": 60,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -2060,7 +2060,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2100,7 +2100,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2140,7 +2140,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2180,7 +2180,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2220,7 +2220,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2260,7 +2260,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2300,7 +2300,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2340,7 +2340,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2380,7 +2380,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 1,
             "confidence_miss": 0
           }
@@ -2420,7 +2420,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2428,7 +2428,7 @@
         {
           "rule_id": "jp-phone-number",
           "row": {
-            "tp": 57,
+            "tp": 58,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -2460,7 +2460,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2500,7 +2500,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2540,7 +2540,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2580,7 +2580,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2620,7 +2620,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2660,7 +2660,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2668,7 +2668,7 @@
         {
           "rule_id": "person-name-role-label",
           "row": {
-            "tp": 491,
+            "tp": 498,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -2700,7 +2700,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2740,7 +2740,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2780,19 +2780,19 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
         }
       ],
       "micro": {
-        "tp": 1485,
+        "tp": 1497,
         "fp": 1,
         "fn": 6,
-        "precision": 0.9993270524899058,
-        "recall": 0.9959758551307847,
-        "f1": 0.9976486395700369
+        "precision": 0.9993324432576769,
+        "recall": 0.9960079840319361,
+        "f1": 0.9976674441852715
       },
       "micro_span_exact": {
         "tp": 149,
@@ -2843,7 +2843,7 @@
         "f1": 1
       },
       "auxiliary": {
-        "negatives": 711,
+        "negatives": 720,
         "finding_fp": 1,
         "confidence_miss": 0
       }
@@ -2889,7 +2889,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2929,7 +2929,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -2969,7 +2969,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3009,7 +3009,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3017,7 +3017,7 @@
         {
           "rule_id": "jp-address",
           "row": {
-            "tp": 49,
+            "tp": 51,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -3049,7 +3049,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3089,7 +3089,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3129,7 +3129,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3137,7 +3137,7 @@
         {
           "rule_id": "jp-birthdate",
           "row": {
-            "tp": 58,
+            "tp": 60,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -3169,7 +3169,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3209,7 +3209,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3249,7 +3249,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3289,7 +3289,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3329,7 +3329,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3369,7 +3369,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3409,7 +3409,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3449,7 +3449,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3489,7 +3489,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 1,
             "confidence_miss": 0
           }
@@ -3529,7 +3529,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3537,7 +3537,7 @@
         {
           "rule_id": "jp-phone-number",
           "row": {
-            "tp": 57,
+            "tp": 58,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -3569,7 +3569,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3609,7 +3609,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3649,7 +3649,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3689,7 +3689,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3729,7 +3729,7 @@
             "f1": 1
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3769,7 +3769,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3777,7 +3777,7 @@
         {
           "rule_id": "person-name-role-label",
           "row": {
-            "tp": 491,
+            "tp": 498,
             "fp": 0,
             "fn": 0,
             "precision": 1,
@@ -3809,7 +3809,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3849,7 +3849,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3889,7 +3889,7 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
@@ -3929,19 +3929,19 @@
             "f1": 0
           },
           "auxiliary": {
-            "negatives": 711,
+            "negatives": 720,
             "finding_fp": 0,
             "confidence_miss": 0
           }
         }
       ],
       "micro": {
-        "tp": 1517,
+        "tp": 1529,
         "fp": 1,
         "fn": 4,
-        "precision": 0.9993412384716732,
-        "recall": 0.997370151216305,
-        "f1": 0.9983547219480091
+        "precision": 0.9993464052287582,
+        "recall": 0.9973907371167645,
+        "f1": 0.9983676134508652
       },
       "micro_span_exact": {
         "tp": 149,
@@ -3992,16 +3992,16 @@
         "f1": 1
       },
       "auxiliary": {
-        "negatives": 711,
+        "negatives": 720,
         "finding_fp": 1,
         "confidence_miss": 0
       }
     }
   ],
   "dataset": {
-    "total_cases": 2230,
-    "positive_cases": 1519,
-    "negative_cases": 711,
+    "total_cases": 2251,
+    "positive_cases": 1531,
+    "negative_cases": 720,
     "span_annotated_cases": 147,
     "per_rule": [
       {
@@ -4022,7 +4022,7 @@
       },
       {
         "rule_id": "jp-address",
-        "positive_cases": 49
+        "positive_cases": 51
       },
       {
         "rule_id": "jp-address-high-recall",
@@ -4034,7 +4034,7 @@
       },
       {
         "rule_id": "jp-birthdate",
-        "positive_cases": 58
+        "positive_cases": 60
       },
       {
         "rule_id": "jp-drivers-license",
@@ -4074,7 +4074,7 @@
       },
       {
         "rule_id": "jp-phone-number",
-        "positive_cases": 57
+        "positive_cases": 58
       },
       {
         "rule_id": "jp-postal-code",
@@ -4098,7 +4098,7 @@
       },
       {
         "rule_id": "person-name-role-label",
-        "positive_cases": 491
+        "positive_cases": 498
       },
       {
         "rule_id": "person-name-romaji",
@@ -4124,7 +4124,7 @@
       },
       {
         "name": "line",
-        "cases": 2148
+        "cases": 2169
       }
     ],
     "per_format": [
@@ -4150,7 +4150,7 @@
       },
       {
         "name": "unspecified",
-        "cases": 2156
+        "cases": 2177
       }
     ],
     "per_source_class": [
@@ -4160,15 +4160,15 @@
       },
       {
         "name": "hard-negative",
-        "cases": 702
+        "cases": 711
       },
       {
         "name": "public-synthetic",
-        "cases": 1372
+        "cases": 1384
       }
     ]
   },
   "dataset_quality": {
-    "spanless_positive_count": 1374
+    "spanless_positive_count": 1386
   }
 }

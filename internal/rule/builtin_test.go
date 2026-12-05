@@ -938,7 +938,7 @@ func TestPhoneNumberPatternsUseAdjacentLabelOnlyMode(t *testing.T) {
 		dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}\.\d{1,4}-\d{3,4}`).String():                false,
 		dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}-\d{1,4}\.\d{3,4}`).String():                false,
 		dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}\(\d{1,4}\)\d{4}`).String():                 false,
-		dgNoDigitBeforeNoAlnumHyphenAfter(`\(0\d{1,4}\)\s?\d{1,4}-?\d{4}`).String():            false,
+		dgNoDigitBeforeNoAlnumHyphenAfter(`\(0\d{1,4}\)(?:\s|-)?\d{1,4}-?\d{4}`).String():      false,
 		dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{9}`).String():                                   false,
 		dgNoDigitBeforeNoAlnumHyphenAfter(`\+81[- ]?\d{1,4}[- ]?\d{1,4}[- ]?\d{3,4}`).String(): true,
 	}

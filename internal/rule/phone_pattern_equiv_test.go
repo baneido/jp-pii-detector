@@ -63,7 +63,8 @@ func legacyPhonePatternsRaw() []Pattern {
 		{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}-\d{1,4}\.\d{3,4}`), Base: Medium,
 			ValidateLine: rejectSeparatedDigitGroup(".-", 1)},
 		{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}\(\d{1,4}\)\d{4}`), Base: Medium},
-		{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`\(0\d{1,4}\)\s?\d{1,4}-?\d{4}`), Base: Medium},
+		// 2026-12-05: 括弧の市外局番の直後のハイフン「(<市外局番>)-<n>-<n>」も許す。
+		{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`\(0\d{1,4}\)(?:\s|-)?\d{1,4}-?\d{4}`), Base: Medium},
 		{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{9}`), Base: Medium, RequireContext: true},
 		{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`\+81[- ]?\d{1,4}[- ]?\d{1,4}[- ]?\d{3,4}`), Base: High, NegativeContextMode: NegativeContextAdjacentLabelOnly},
 	}

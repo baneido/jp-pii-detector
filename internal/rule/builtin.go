@@ -320,6 +320,11 @@ var (
 	// 「番地」の間に空白が 1 つ入る所在地（大学・県の施設）の見逃しを実測し、その空白を許した。
 	// 2026-12-04 に「〒<郵便番号>　<県>さいたま市<区><町名><番地>」「…<郡>東みよし町<町名><番地>」のように、
 	// 市町村名にひらがなを含む所在地の見逃し（6 文書 7 か所）を実測し、市町村名にひらがなを許した。
+	// addressGunSpace は都道府県の直後の「<郡名>郡 」（郡と町村の間の空白 1 つ）。PDF・HTML から取り出した
+	// 所在地で「鹿児島県<郡> <町><町名><番地>」のように郡の後に空白が入る形がある（2026-12-05 に公開文書
+	// 1,446 件の人手確認で実測した見逃し）。郡は 1〜5 字の漢字に限り、空白の無い形は従来どおり
+	// 市区町村の部分に含まれる。
+	addressGunSpace           = `(?:[` + kanji + `]{1,5}郡[ 　])?`
 	addressPostalBareNumberRe = regexp.MustCompile(
 		`(?:〒\s*\d{3}-\d{4}|(?:住所|所在地)[ 　]*[:：])\s*(` +
 			`(?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)?` +
@@ -2122,7 +2127,9 @@ func phoneRules() []Rule {
 			// 括弧市外局番（市外局番全体を括弧で囲む表記）。値は必ず "(0" で始まる。
 			literals: []string{"(0"},
 			patterns: []Pattern{
-				{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`\(0\d{1,4}\)\s?\d{1,4}-?\d{4}`), Base: Medium},
+				// 括弧の直後にハイフンを置く「(<市外局番>)-<n>-<n>」（2026-12-05 に自治体のオープンデータ CSV の電話番号の列で
+				// 実測した見逃し。1 文書に 30 行）も許す。
+				{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`\(0\d{1,4}\)(?:\s|-)?\d{1,4}-?\d{4}`), Base: Medium},
 			},
 		},
 		{
@@ -2272,8 +2279,10 @@ func Builtin() []Rule {
 				// （マーカー自体が強いシグナルのため誤検出リスクが低い）。
 				// 町名と丁目の間の空白 1 つ（「<県><市><町名> 1丁目5-1」。2026-11-30 に市役所の所在地で
 				// 実測した見逃し）も許す。丁目は強いマーカーなので、空白の後が「<数字>丁目」のときに限る。
+				// 郡と町村の間の空白 1 つ（「<県><郡> <町><町名><番地>」。2026-12-05 に役場の所在地で実測した見逃し）も
+				// 許す（addressGunSpace）。
 				{Re: regexp.MustCompile(
-					`((?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)` +
+					`((?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)` + addressGunSpace +
 						`[` + kanji + hiragana + katakana + `0-9A-Za-z]{1,20}?[市区町村]` +
 						`[` + kanji + hiragana + katakana + `0-9-]{0,30}?` +
 						`(?:` + banchiMarked + `|[` + kanji + katakana + `][ 　]\d{1,4}丁目(?:\d{1,4}番地?(?:の?\d{1,4})?号?|\d{1,4}号|\d{1,4}(?:-\d{1,4})+)?))`,
@@ -2281,9 +2290,9 @@ func Builtin() []Rule {
 				// マーカーなしダッシュ連結（2-1-5 等）。市区町村直後の助詞「で・に・
 				// は・を」を挟んだスコア表記・ISO 日付の誤検出を避けるため、
 				// ギャップを助詞抜き文字クラスに制限し、さらに末尾が実在する
-				// 暦日形（YYYY-MM-DD）なら Validate で棄却する。
+				// 暦日形（YYYY-MM-DD）なら Validate で棄却する。郡と町村の間の空白 1 つも許す（addressGunSpace）。
 				{Re: regexp.MustCompile(
-					`((?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)` +
+					`((?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)` + addressGunSpace +
 						`[` + kanji + hiragana + katakana + `0-9A-Za-z]{1,20}?[市区町村]` +
 						`[` + kanji + hiraganaNoParticle + katakana + `0-9-]{0,30}?` +
 						banchiDash + `)`,
@@ -2708,6 +2717,15 @@ func Builtin() []Rule {
 				{Re: regexp.MustCompile(
 					birthdateLabel + birthdateLabelSep +
 						`((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日?)`,
+				), Base: Medium, ValidateLine: rejectOccurrenceDateLabel},
+				// 「年」「月」「日」の前後に空白の入った「生年月日   <西暦> 年 <月> 月 <日> 日」（PDF から取り出した
+				// 経歴書の表。2026-12-05 に公開文書 1,446 件の人手確認で実測した見逃し）。空白は 1 つ以上を要求し、
+				// 空白の無い形は上のパターンに任せる（同じ範囲を二重に報告しない）。
+				{Re: regexp.MustCompile(
+					birthdateLabel + birthdateLabelSep +
+						`((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和)(?:元|\d{1,2}))(?:[ ]+年[ ]*|年[ ]+)\d{1,2}[ ]*月[ ]*\d{1,2}[ ]*日` +
+						`|(?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和)(?:元|\d{1,2}))年\d{1,2}(?:[ ]+月[ ]*|月[ ]+)\d{1,2}[ ]*日` +
+						`|(?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和)(?:元|\d{1,2}))年\d{1,2}月\d{1,2}[ ]+日)`,
 				), Base: Medium, ValidateLine: rejectOccurrenceDateLabel},
 				// ラベル直結・区切りなしの 8 桁連結（YYYYMMDD）。DB エクスポート等で
 				// 最頻出の表記。月日のレンジをパターン側で絞り込み、ラベルへの
@@ -3161,6 +3179,10 @@ func Builtin() []Rule {
 				// 会議録の「<氏名>君」（personNameKun* のコメント参照。2026-11-11 に実測した見逃し）。
 				{Re: personNameKunSpeakerParenRe, Base: Medium, Validate: validKunStructuredName(true)},
 				{Re: personNameKunSpeakerRe, Base: Medium, Validate: validKunOrKanaGivenName},
+				// 「○<氏名>君（続）」と漢字 2 字の氏名の発言者ラベル（name_speaker_short_context.go。2026-12-05 に実測した見逃し）。
+				{Re: personNameKunSpeakerContRe, Base: Medium, Validate: validKunOrKanaGivenName},
+				{Re: personNameKunSpeakerTwoKanjiRe, Base: Medium, Validate: validTwoKanjiSpeakerName},
+				{Re: personNameKunSpeakerParenTwoKanjiRe, Base: Medium, Validate: validTwoKanjiSpeakerName},
 				// 登壇の注記は発言者ラベルと同じく強い形なので、同じ検証を使う（2026-11-26 に実測した見逃し）。
 				{Re: personNameKunTodanRe, Base: Medium, Validate: validKunStructuredName(true)},
 				{Re: personNameKunCallRe, Base: Medium, Validate: validKunOrKanaGivenName},
@@ -4004,6 +4026,8 @@ func gregorianDate(year, month, day int) time.Time {
 // ダメなら区切りあり形式（西暦 or 和暦、単字アルファベット略記・元年を含む）と
 // して解釈する。
 func validBirthdate(m string) bool {
+	// 「1965 年 12 月 11 日」のように年・月・日の前後に空白の入った値は空白を除いて検証する。
+	m = strings.ReplaceAll(m, " ", "")
 	if sub := birthdateDigitsRe.FindStringSubmatch(m); sub != nil {
 		year, _ := strconv.Atoi(sub[1])
 		month, _ := strconv.Atoi(sub[2])
