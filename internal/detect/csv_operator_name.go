@@ -25,6 +25,11 @@ var csvOperatorHeaders = map[string]bool{
 // 一般語は通らない）か、空白で区切った「<辞書の姓> <名>」（rule.ValidSectionName）に限る。実測では
 // 法人の値 1,923 種のうち、この検証を通ったのはすべて人の氏名（「有」を含む名）だった。
 func validOperatorName(v string) bool {
+	// 「<姓>　<名>君」のように敬称の付いた値は、既定の「<氏名>君」の形（person-name-role-label）が
+	// 敬称を除いた範囲で拾うので、ここでは採らない（2026-12-06 に実測した範囲のずれ）。
+	if strings.HasSuffix(v, "君") || strings.HasSuffix(v, "様") || strings.HasSuffix(v, "殿") {
+		return false
+	}
 	if rule.ValidRosterName(v) {
 		return true
 	}

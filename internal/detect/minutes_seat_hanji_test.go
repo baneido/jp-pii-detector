@@ -109,6 +109,10 @@ func TestEmailExampleAndKaigoOfficeTypo(t *testing.T) {
 			t.Errorf("%q: got %q, want none", text, got)
 		}
 	}
+	// 前の行と結合して走査する隣接行の経路でも、値の行の行頭の「例：」は見本とみなす。
+	if got := ruleMatches(d, "f.txt", "メールアドレス\n例：abc@example.co.jp\n", "email-address"); len(got) != 0 {
+		t.Errorf("隣接行: got %q, want none", got)
+	}
 	if got := ruleMatches(d, "f.txt", "事例：info@kakuu-shoji.jp\n", "email-address"); len(got) != 1 { // jp-pii-detector:ignore（合成ケース。架空のドメイン）
 		t.Errorf("事例: got %q, want 1", got)
 	}
@@ -127,14 +131,16 @@ func TestCSVOperatorNameColumn(t *testing.T) {
 		"2,架空菓子店,架空市架空町2-2,佐藤　花子,第0000000002号\n" + // jp-pii-detector:ignore（合成ケース）
 		"3,架空食堂,架空市架空町3-3,株式会社架空フーズ,第0000000003号\n" +
 		"4,架空食堂,架空市架空町4-4,架空農業協同組合,第0000000004号\n" +
-		"5,架空食堂,架空市架空町5-5,同上,第0000000005号\n"
+		"5,架空食堂,架空市架空町5-5,同上,第0000000005号\n" +
+		"6,架空食堂,架空市架空町6-6,鈴木　一郎君,第0000000006号\n" // jp-pii-detector:ignore（合成ケース。敬称付きは既定の「<氏名>君」の形に任せる）
 	got := ruleMatches(d, "eigyo.csv", content, "person-name")
-	want := []string{"山田太郎", "佐藤　花子"} // jp-pii-detector:ignore（合成ケース）
-	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+	want := []string{"山田太郎", "佐藤　花子", "鈴木　一郎"} // jp-pii-detector:ignore（合成ケース）
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] || got[2] != want[2] {
 		t.Errorf("got %q, want %q", got, want)
 	}
-	if got := ruleMatches(d, "eigyo.txt", content, "person-name"); len(got) != 0 {
-		t.Errorf(".txt: got %q, want none", got)
+	// .csv でなければ列の見出しを使わない（敬称付きの行だけが既定の「<氏名>君」の形で残る）。
+	if got := ruleMatches(d, "eigyo.txt", content, "person-name"); len(got) != 1 || got[0] != want[2] {
+		t.Errorf(".txt: got %q, want only %q", got, want[2])
 	}
 	other := "NO,営業所名称,備考\n1,架空食堂,山田太郎\n" // jp-pii-detector:ignore（合成ケース）
 	if got := ruleMatches(d, "eigyo.csv", other, "person-name"); len(got) != 0 {
