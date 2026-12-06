@@ -408,6 +408,10 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	candidates = append(candidates, d.scanNameRosterFile(file, lines)...)
 	candidates = append(candidates, d.scanSectionHeadingNames(file, lines)...)
 	candidates = append(candidates, d.scanFieldAdjacentNames(file, lines)...)
+	if sourceKindForPath(file) == sourceKindCSV {
+		// 既定モードの「法人名」「営業者氏名」列の個人事業者の氏名（csv_operator_name.go）。
+		candidates = append(candidates, d.scanCSVOperatorNameColumns(file, lines)...)
+	}
 	if d.crossLineName != nil {
 		candidates = append(candidates, d.scanCrossLineNames(file, lines)...)
 		candidates = append(candidates, d.scanCrossLineSurnameGivenPairs(file, lines)...)

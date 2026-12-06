@@ -2842,7 +2842,8 @@ func Builtin() []Rule {
 			// （2026-11-17 に市のオープンデータ CSV と企業サイトで実測した偽陽性）。
 			NegativeContext: append(append([]string{}, digitRuleNegativeContext...), "介護保険事業者", "指定№", "指定No",
 				// 2026-11-25 に病院の重要事項説明書「介護保険指定番号 <県名> <10 桁> 号」で実測（事業所の番号）。
-				"指定番号", "事業所番号"),
+				// 2026-12-06: 事業所の一覧の誤字「事業所番所<10 桁>」も事業所の番号（公開文書で実測した偽陽性）。
+				"指定番号", "事業所番号", "事業所番所"),
 			RequireContextWindow: digitRuleRequireContextWindow,
 			Validate:             validKaigoInsurance,
 			Patterns: []Pattern{
@@ -3166,6 +3167,8 @@ func Builtin() []Rule {
 				{Re: personNameSpeakerParenRe, Base: Medium, Validate: validSpeakerParenName, ValidateLine: rejectTrailingKun},
 				// 衆議院の会議録の「○<姓>（<名の頭の字>）委員」（name_minutes_context.go。2026-12-01 に実測した見逃し）。
 				{Re: personNameMinutesInitialSpeakerRe, Base: Medium, Validate: validMinutesInitialSpeaker},
+				// 〔理事<氏名>君退席、委員長着席〕・〔<氏名>君委員長席に着く〕（name_minutes_seat_context.go。2026-12-06 に実測した見逃し）。
+				{Re: personNameKunSeatRe, Base: Medium, Validate: validKunStructuredName(true)},
 				{Re: personNameTitleNoNameRe, Base: Medium, Validate: validSelfIntroName, ValidateLine: rejectPostTitleFragment},
 				{Re: personNameGiinLineRe, Base: Medium, Validate: validSpeakerParenName},
 				{Re: personNameSelfIntroRe, Base: Medium, Validate: validSelfIntroName},
@@ -3363,6 +3366,8 @@ func Builtin() []Rule {
 				// 最高裁判所の判決書の末尾の裁判官の並びと、政党の役職名が直結する氏名（2026-12-02 に実測した見逃し）。
 				{Re: personNameJudgeListRe, Base: Medium, Validate: validJudgeListName, ValidateLine: requireJudgeListLine},
 				{Re: personNameJudgeListHeadRe, Base: Medium, Validate: validJudgeListName},
+				// 旧い判決書の「（裁判長判事 <氏名> 判事 <氏名> 判事 <氏名>）」（name_minutes_seat_context.go。2026-12-06 に実測した見逃し）。
+				{Re: personNameHanjiListRe, Base: Medium, Validate: validJudgeListName, ValidateLine: requireHanjiListLine},
 				{Re: personNameJudgeDotRe, Base: Medium, Validate: validJudgeListName},
 				{Re: personNameDiplomatRe, Base: Medium, Validate: validLooseTitleName},
 				{Re: personNamePartyPostRe, Base: Medium, Validate: validLooseTitleName},
