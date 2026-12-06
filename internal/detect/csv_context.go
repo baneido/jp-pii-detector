@@ -493,6 +493,12 @@ func (d *Detector) scanCSVNameColumns(file string, lines []string) []Finding {
 // byte offset。正規化は 1:1（ルーン数保存）のため、norm 上のルーン位置は
 // 元行と一致する（scanCrossLineNames と同じ前提）。
 func (d *Detector) columnNameFinding(file string, lineNo int, origLine, norm string, f csvField) (Finding, bool) {
+	return d.columnValueFinding(d.crossLineName, rule.ValidCrossLineName, file, lineNo, origLine, norm, f)
+}
+
+// columnValueFinding は columnNameFinding の本体で、報告するルール r と値の検証 valid を引数に取る
+// （既定モードの事業者名の列 csv_operator_name.go と共有する）。
+func (d *Detector) columnValueFinding(r *rule.Rule, valid func(string) bool, file string, lineNo int, origLine, norm string, f csvField) (Finding, bool) {
 	if f.start >= f.end {
 		return Finding{}, false
 	}
@@ -509,7 +515,7 @@ func (d *Detector) columnNameFinding(file string, lineNo int, origLine, norm str
 		return Finding{}, false
 	}
 	entity := field[m[2]:m[3]]
-	if !rule.ValidCrossLineName(entity) || d.allowlisted(entity) {
+	if !valid(entity) || d.allowlisted(entity) {
 		return Finding{}, false
 	}
 	rs := len([]rune(norm[:f.start+m[2]]))
@@ -519,8 +525,8 @@ func (d *Detector) columnNameFinding(file string, lineNo int, origLine, norm str
 		return Finding{}, false
 	}
 	finding := Finding{
-		RuleID:      d.crossLineName.ID,
-		Description: d.crossLineName.Description,
+		RuleID:      r.ID,
+		Description: r.Description,
 		File:        file,
 		Line:        lineNo,
 		Column:      rs + 1,

@@ -116,20 +116,30 @@ var notationCategories = []string{
 	"kun-petition-official",       // 国会の会議録の請願「（<氏名>君紹介）」、「これにて<氏名>君の質疑」、官職名に地続きの「審議官<氏名>君、」「局長<氏名>君外<n>名」、「<姓><ひらがなの名>君外<n>名提出」、姓の辞書に移した姓（重徳・行貞・武正）、判決書のひらがなの名の署名、教員一覧の「<氏名> <学院> <系> <職名>」、「〒<3 桁> - <4 桁>」、町名・番地の間の空白（陽性）と、姓だけ・諸君・氏名でない語・職名で終わらない行・〒の無い範囲・人数の数字（陰性）
 	"judge-split-diplomat",        // 判決書の裁判官の並びで名の途中に空白の入った「裁判官   <姓><名の前半> <名の後半>」、「裁判官・<氏名>」、質疑者の割当て「<氏名>君（<会派>）　<n>分以内」、「<氏名>公使」「<氏名>総領事」、「学長 <姓> <名>    〒…」、〒の後のひらがなを含む市町村名と数字だけの番地（陽性）と、氏名に分けられない語の並び・職名だけ・姓だけ・官職名だけ・〒の無い人数・高再現率の「<市>第<n>－<n>号公共緑地」（陰性）
 	"speaker-short-birth-space",   // 参議院の会議録の「○<氏名>君（続）」、漢字 2 字の氏名の発言者ラベル「○<2 字>君」「○議長（<2 字>君）」、姓の辞書に足した姓（可部・白須賀）、「生年月日   <西暦> 年 <月> 月 <日> 日」、「<県><郡> <町><町名><番地>」、「(<市外局番>)-<n>-<n>」（陽性）と、姓だけ・名だけ・職名で終わる 2 字・○の無い本文・発生年月日・実在しない月・〒やラベルの無い郡の文・桁の足りない番号・高再現率の「御本殿」（陰性）
+	"official-seat-hanji",         // 衆議院の会議録の「○<姓>（<字>）政府委員」「…説明員」「…小委員」「…議員」「…国務大臣」、議事の注記「〔委員長退席、理事<氏名>君着席〕」「〔理事<氏名>君退席、委員長着席〕」「〔<氏名>君委員長席に着く〕」、昭和の判決書の「（裁判長判事 <氏名> 判事 <氏名> 判事 <氏名>）」（陽性）と、注記の字・姓でない語・○の無い本文・姓だけの注記・「裁判長判事」の無い行・書式の見本のアドレス「例：abc@…」・事業所の一覧の「事業所番所<10 桁>」（陰性）、CSV の「法人名」「営業者氏名」列の個人事業者の氏名（陽性）と法人名・見出しの違う列（陰性）
 }
 
 type notationCase struct {
 	category string
 	line     string
 	want     string // 空なら陰性
+	// file・content はファイル単位のケース（CSV の列の見出しを使う形など）。file が空なら line の 1 行ケース。
+	file    string
+	content string
 }
 
 func notationSpecs() []notationCase {
 	n := func(i int) notationName { return notationNames[i%len(notationNames)] }
 	full := func(i int, sep string) string { return n(i).sur + sep + n(i).given }
 	var out []notationCase
-	pos := func(cat, rule, line string) { out = append(out, notationCase{cat, line, rule}) }
-	neg := func(cat, line string) { out = append(out, notationCase{cat, line, ""}) }
+	pos := func(cat, rule, line string) { out = append(out, notationCase{category: cat, line: line, want: rule}) }
+	neg := func(cat, line string) { out = append(out, notationCase{category: cat, line: line}) }
+	posFile := func(cat, rule, file, content string) {
+		out = append(out, notationCase{category: cat, want: rule, file: file, content: content})
+	}
+	negFile := func(cat, file, content string) {
+		out = append(out, notationCase{category: cat, file: file, content: content})
+	}
 	const role = "person-name-role-label"
 
 	// 役員の肩書き
@@ -1648,6 +1658,40 @@ func notationSpecs() []notationCase {
 	neg(ssb, "北海道石狩郡 当別町で 123 人が参加した")
 	neg(ssb, "(03)-12-34")
 	neg(ssb, "国宝 御本殿・三光門") // 高再現率モードの敬称「殿」の誤検出（社殿の名前）
+
+	// 衆議院の会議録の政府側の発言者ラベル「○<姓>（<名の頭の字>）政府委員」など、議事の注記の「〔…<氏名>君着席〕」、
+	// 昭和の判決書の「（裁判長判事 <氏名> 判事 <氏名> 判事 <氏名>）」の見逃しと、書式の見本のアドレス・事業所番号の
+	// 誤字の誤検出（2026-12-06 に公開文書 2,109 件の人手確認で見つけたもの）。氏名は架空の定番名、番号・アドレスは架空の値。
+	const osh = "official-seat-hanji"
+	pos(osh, role, "○"+n(0).sur+"（太）政府委員　御指摘の点についてお答えします。")
+	pos(osh, role, "○"+n(1).sur+"（花）説明員　現在の状況を申し上げます。")
+	pos(osh, role, "○"+n(2).sur+"（一）小委員　この問題について伺います。")
+	pos(osh, role, "○"+n(4).sur+"（美）議員　提案の理由を申し上げます。")
+	pos(osh, role, "○"+n(3).sur+"（健）国務大臣　報告をいたします。")
+	pos(osh, role, "　　　〔委員長退席、理事"+full(0, "")+"君着席〕")
+	pos(osh, role, "　　　〔理事"+full(1, "")+"君退席、委員長着席〕")
+	pos(osh, role, "　　　〔架空委員長"+full(2, "")+"君委員長席に着く〕")
+	pos(osh, role, " （裁判長判事 "+full(3, "")+"）")
+	pos(osh, role, " （裁判長判事 "+full(5, "")+" 判事 意見なし）")
+	neg(osh, "○"+n(0).sur+"（代）政府委員　お答えします。")
+	neg(osh, "○委員（太）政府委員　お答えします。")
+	neg(osh, n(0).sur+"（太）政府委員の答弁のとおり")
+	neg(osh, "　　　〔委員長退席、理事"+n(1).sur+"君着席〕")
+	neg(osh, "　　　〔諸君着席〕")
+	neg(osh, "理事 "+full(2, "")+" 判事の意見")
+	neg(osh, " （裁判長判事 全員一致 判事 意見なし）")
+	neg(osh, "例：abc@kakuu-shoji.jp") // jp-pii-detector:ignore（合成ケース。書式の見本の形・架空のドメイン）
+	neg(osh, "例）abc@kakuu-shoji.jp") // jp-pii-detector:ignore（合成ケース。書式の見本の形・架空のドメイン）
+	neg(osh, "事業所番所1234567890 (介護保険・　訪問介護）")
+	// 食品営業許可などの一覧の「法人名」列に入った個人事業者の氏名（既定モード。csv_operator_name.go）。
+	// 法人名・辞書で分割できない語・見出しが事業者名でない列は拾わない。
+	const opHead = "NO,営業所名称,営業所所在地,法人名,許可番号\n"
+	posFile(osh, "person-name", "eigyo_1.csv", opHead+"1,架空食堂,架空市架空町1-1,"+full(0, "")+",第0000000001号")
+	posFile(osh, "person-name", "eigyo_2.csv", opHead+"2,架空菓子店,架空市架空町2-2,"+full(1, "　")+",第0000000002号")
+	posFile(osh, "person-name", "eigyo_3.csv", "NO,営業所名称,営業者氏名\n3,架空商店,"+full(2, " "))
+	negFile(osh, "eigyo_4.csv", opHead+"4,架空食堂,架空市架空町1-1,株式会社架空フーズ,第0000000004号")
+	negFile(osh, "eigyo_5.csv", opHead+"5,架空食堂,架空市架空町1-1,架空農業協同組合,第0000000005号")
+	negFile(osh, "eigyo_6.csv", "NO,営業所名称,備考\n6,架空食堂,"+full(3, ""))
 	return out
 }
 
@@ -1676,6 +1720,10 @@ func NotationCases() []evalcase.Case {
 			ID:   fmt.Sprintf("public-notation-%s-%s-%03d", s.category, polarity[:3], seq[s.category+polarity]),
 			Line: s.line,
 			Tags: []string{"layout:line", "source:public-synthetic", "polarity:" + polarity, "notation:" + s.category},
+		}
+		if s.file != "" {
+			c.Line, c.File, c.Content = "", s.file, s.content
+			c.Tags[0] = "layout:content"
 		}
 		if s.want != "" {
 			c.SourceClass = "public-synthetic"

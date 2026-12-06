@@ -454,6 +454,18 @@ func rejectEmailFormExample(line string, start, end int) bool {
 			return false
 		}
 	}
+	// 2026-12-06 に公開文書（大学・団体の申込案内）で実測した偽陽性: 書式の見本として行頭に置いた
+	// 「例：abc@<ドメイン>」「例）abc@<ドメイン>」「（例）abc@<ドメイン>」。「例」の前が行頭の空白・括弧・
+	// 記号だけのときに限る。「連絡先（例：<アドレス>）」のように本文の途中の「例：」は従来どおり報告する。
+	// 隣接行の結合（detect.scanAdjacentLines は 2 行を改行でつなぐ）では、値の行の行頭から見る。
+	b := before
+	if i := strings.LastIndex(b, "\n"); i >= 0 {
+		b = b[i+1:]
+	}
+	b = strings.TrimRight(b, "）)")
+	if strings.HasSuffix(b, "例") && strings.Trim(strings.TrimSuffix(b, "例"), " \t　（(【[［※・") == "" {
+		return false
+	}
 	return true
 }
 
