@@ -197,6 +197,8 @@ type Detector struct {
 	// （rule.CrossLineNameSectionRe）の次行にある氏名を既定で検出する
 	// scanSectionHeadingNames の ID・説明の出所として使う。
 	sectionName *rule.Rule
+	// addressRule は jp-address ルール（有効時のみ非 nil）。CSV の住所の列（csv_address_column.go）で使う。
+	addressRule *rule.Rule
 	// nameRoster は person-name-roster ルール（有効時のみ非 nil）。ラベルの無い
 	// 氏名の羅列をファイル単位で判定する走査（name_roster.go）を ScanContent で
 	// 行うかの判定と、検出結果の ID・説明の単一の出所として使う。専用の
@@ -236,6 +238,7 @@ func New(cfg *config.Config) (*Detector, error) {
 	var crossLineName *rule.Rule
 	var nameRoster *rule.Rule
 	var sectionName *rule.Rule
+	var addressRule *rule.Rule
 	for _, r := range rule.Builtin() {
 		if !disabled[r.ID] {
 			rules = append(rules, r)
@@ -249,6 +252,11 @@ func New(cfg *config.Config) (*Detector, error) {
 			case "person-name":
 				pr := r
 				sectionName = &pr
+			case "jp-address":
+				if addressRule == nil {
+					ar := r
+					addressRule = &ar
+				}
 			}
 		}
 	}
@@ -301,6 +309,7 @@ func New(cfg *config.Config) (*Detector, error) {
 		crossLineName:     crossLineName,
 		nameRoster:        nameRoster,
 		sectionName:       sectionName,
+		addressRule:       addressRule,
 		cooccurrenceBoost: cfg.Rules.CooccurrenceBoost,
 	}, nil
 }
@@ -411,6 +420,8 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	if sourceKindForPath(file) == sourceKindCSV {
 		// 既定モードの「法人名」「営業者氏名」列の個人事業者の氏名（csv_operator_name.go）。
 		candidates = append(candidates, d.scanCSVOperatorNameColumns(file, lines)...)
+		// 既定モードの「住所」「所在地」列の都道府県なし・番地が数字だけの住所（csv_address_column.go）。
+		candidates = append(candidates, d.scanCSVAddressColumns(file, lines)...)
 	}
 	if d.crossLineName != nil {
 		candidates = append(candidates, d.scanCrossLineNames(file, lines)...)

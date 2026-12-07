@@ -226,6 +226,9 @@ var csvNegativeContextWordsJP = []string{
 	"予算額", "決算額", "支出額", "収入額", "歳出額", "歳入額", "対象者数",
 }
 
+// csvSerialNumberHeaders は行の通し番号の列の見出し（小文字にして末尾の「.」を除いた形）。
+var csvSerialNumberHeaders = map[string]bool{"no": true, "№": true}
+
 // csvColumnSignal はヘッダの 1 フィールド本文からその列の PositiveText /
 // NegativeText を求める。ASCII ラベル（bank_account 等）は
 // sourceLabelTokens で識別子トークン化し（sourceContextSkipTokens で
@@ -250,6 +253,12 @@ func csvColumnSignal(headerText string) (positive, negative string, ok bool) {
 		return "", "", false
 	}
 	neg := sourceNegativeText(tokens)
+	// 見出しが「NO」「No.」だけの列は行の通し番号（連番）。2026-12-07 にオープンデータのカタログ CSV の
+	// 「NO」列の 10 桁の番号を、同じ行のデータ名称の「介護保険」で jp-kaigo-insurance と読んでいた偽陽性を
+	// 実測した。「no」をトークンの負の語にすると phone_no のようなキー名まで抑えるので、見出し全体の一致に限る。
+	if csvSerialNumberHeaders[strings.TrimSuffix(strings.ToLower(text), ".")] {
+		neg = joinContextText(neg, "連番")
+	}
 	for _, w := range csvNegativeContextWordsJP {
 		if strings.Contains(text, w) {
 			if neg == "" {

@@ -262,10 +262,12 @@ var (
 			`[` + kanji + hiragana + katakana + `0-9-]{0,30}?` +
 			banchiMarked + `)`,
 	)
+	// ギャップは addressHighRecallDashRe と同じく助詞（で・に・は・を）抜きにする。2026-12-07 に公開文書の
+	// 本文の「<市>で一番古い城跡」「<村>でイギリス型の一号」を住所と読んでいた高再現率の偽陽性を実測した。
 	addressHighRecallKanjiRe = regexp.MustCompile(
 		`(?:住所|所在地|勤務地|勤務先|自宅|address)?\s*[:=]?\s*(` +
 			`[` + kanji + hiragana + katakana + `]{1,15}[市区町村]` +
-			`[` + kanji + hiragana + katakana + `0-9-]{0,30}?` +
+			`[` + kanji + hiraganaNoParticle + katakana + `0-9-]{0,30}?` +
 			banchiKanji + `)`,
 	)
 	// addressHighRecallDashRe はマーカーなしダッシュ連結（banchiDash）用。ギャップは
@@ -2843,7 +2845,10 @@ func Builtin() []Rule {
 			NegativeContext: append(append([]string{}, digitRuleNegativeContext...), "介護保険事業者", "指定№", "指定No",
 				// 2026-11-25 に病院の重要事項説明書「介護保険指定番号 <県名> <10 桁> 号」で実測（事業所の番号）。
 				// 2026-12-06: 事業所の一覧の誤字「事業所番所<10 桁>」も事業所の番号（公開文書で実測した偽陽性）。
-				"指定番号", "事業所番号", "事業所番所"),
+				"指定番号", "事業所番号", "事業所番所",
+				// 2026-12-07: オープンデータのカタログ CSV の「NO」列の 10 桁の番号が、同じ行のデータ名称
+				// 「【<県>】介護保険指定事業所・施設一覧」で文脈ありと判定されていた（公開文書で実測した偽陽性）。
+				"指定事業所"),
 			RequireContextWindow: digitRuleRequireContextWindow,
 			Validate:             validKaigoInsurance,
 			Patterns: []Pattern{
@@ -3181,6 +3186,8 @@ func Builtin() []Rule {
 				{Re: personNameCommitteeListRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: rejectCommitteeListTail},
 				// 会議録の「<氏名>君」（personNameKun* のコメント参照。2026-11-11 に実測した見逃し）。
 				{Re: personNameKunSpeakerParenRe, Base: Medium, Validate: validKunStructuredName(true)},
+				// 職名つきの発言者ラベルで姓名辞書を通らない氏名（name_speaker_titled_context.go。2026-12-07 に実測した見逃し）。
+				{Re: personNameKunSpeakerTitledParenRe, Base: Medium, Validate: validTitledSpeakerParenName},
 				{Re: personNameKunSpeakerRe, Base: Medium, Validate: validKunOrKanaGivenName},
 				// 「○<氏名>君（続）」と漢字 2 字の氏名の発言者ラベル（name_speaker_short_context.go。2026-12-05 に実測した見逃し）。
 				{Re: personNameKunSpeakerContRe, Base: Medium, Validate: validKunOrKanaGivenName},
@@ -3232,6 +3239,8 @@ func Builtin() []Rule {
 				{Re: personNameRosterOrgTitleRe, Base: Medium, Validate: validSpacedHonorificName},
 				{Re: personNameSpacedParenOrgRe, Base: Medium, Validate: validSpacedHonorificName},
 				{Re: personNameColonCreditRe, Base: Medium, Validate: validColonCreditName},
+				// 「発表者：<氏名>、<氏名>、」の 2 人目以降（name_credit_list_context.go。2026-12-07 に実測した見逃し）。
+				{Re: personNameCreditListItemRe, Base: Medium, Validate: validColonCreditName, ValidateLine: requireCreditListLabel},
 				{Re: personNameDietMemberRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: rejectPostTitleFragment},
 				// 活用語尾・接続の語・カタカナ語に直結する氏名、氏名と職名の間に空白が入る形、名がひらがなの
 				// 氏名 + さん、委員長 + 氏名 + 君（name_prefix_context.go。2026-11-15 に実測した見逃し）。
