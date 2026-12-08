@@ -1730,8 +1730,8 @@ func notationSpecs() []notationCase {
 	// レコード）、高再現率の丁目止まりの施設名・町丁の並び（2026-12-08 に公開文書 4,676 件の人手確認で見つけたもの）。
 	// 市区町村名・町名は実在の地名、番地・施設名は架空の値。
 	const cta = "csv-town-roster-row"
-	pos(cta, "jp-address", "〒000-0000 東京都千代田区霞が関 9-99-9 架空ビル 14F")
-	pos(cta, "jp-address", "東京都千代田区丸の内 9-99-9")
+	pos(cta, "jp-address", "〒000-0000 東京都千代田区霞が関 9-99-9 架空ビル 14F") // jp-pii-detector:ignore（合成ケース。番地は架空）
+	pos(cta, "jp-address", "東京都千代田区丸の内 9-99-9")                    // jp-pii-detector:ignore（合成ケース。番地は架空）
 	neg(cta, "東京都千代田区架空が丘 9-99-9")
 	neg(cta, "東京都千代田区大会が終 3-1 で勝利")
 	const townHead = "都道府県名,市区町村名,名称,住所,電話番号\n"
