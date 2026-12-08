@@ -1,6 +1,9 @@
 package detect
 
 import (
+	"strings"
+	"unicode/utf8"
+
 	"github.com/baneido/jp-pii-detector/internal/normalize"
 	"github.com/baneido/jp-pii-detector/internal/rule"
 )
@@ -16,25 +19,33 @@ func (d *Detector) scanCSVAddressColumns(file string, lines []string) []Finding 
 		return nil
 	}
 	delim := csvDelimiterForPath(file)
-	headerNorm := normalize.Line(lines[0])
-	headerFields, terminated := splitCSVLine(headerNorm, delim)
-	if !terminated || !looksLikeCSVHeader(headerNorm, headerFields) {
+	headerRow, headerNorm, headerFields, ok := csvAddressHeaderRow(lines, delim)
+	if !ok {
 		return nil
 	}
 	cols := map[int]bool{}
+	var municipalityCols []int
 	for i, f := range headerFields {
-		if rule.IsCSVAddressHeader(headerNorm[f.start:f.end]) {
+		h := headerNorm[f.start:f.end]
+		if rule.IsCSVAddressHeader(h) {
 			cols[i] = true
+		} else if rule.IsCSVMunicipalityHeader(h) {
+			municipalityCols = append(municipalityCols, i)
 		}
 	}
 	if len(cols) == 0 {
 		return nil
 	}
 	var out []Finding
-	for li := 1; li < len(lines); li++ {
+	for li := headerRow + 1; li < len(lines); li++ {
 		norm := normalize.Line(lines[li])
 		fields, terminated := splitCSVLine(norm, delim)
 		if !terminated {
+			// フィールド内改行で複数の物理行にまたがるレコード。最初の物理行のうち、開いたままの引用符より
+			// 前の閉じたフィールド（splitCSVLine が返す分）は列がずれないので、その範囲だけ見る
+			// （2026-12-08 に施設一覧のオープンデータ CSV で実測。備考の列に改行のあるレコードの住所を
+			// 全モードで見逃していた）。続きの物理行は従来どおり見ない。
+			out = d.appendCSVAddressRow(out, file, li, lines[li], norm, fields, cols, municipalityCols)
 			next, closed := csvUnterminatedRecordEnd(lines, li)
 			if !closed {
 				break
@@ -42,16 +53,96 @@ func (d *Detector) scanCSVAddressColumns(file string, lines []string) []Finding 
 			li = next - 1
 			continue
 		}
-		for fi, f := range fields {
-			if !cols[fi] {
+		out = d.appendCSVAddressRow(out, file, li, lines[li], norm, fields, cols, municipalityCols)
+	}
+	return out
+}
+
+// appendCSVAddressRow は 1 レコード（の閉じたフィールド）のうち、住所の列の値を調べて検出を足す。
+func (d *Detector) appendCSVAddressRow(out []Finding, file string, li int, origLine, norm string, fields []csvField, cols map[int]bool, municipalityCols []int) []Finding {
+	for fi, f := range fields {
+		if !cols[fi] {
+			continue
+		}
+		if finding, ok := d.csvAddressFinding(file, li+1, origLine, norm, f); ok {
+			out = append(out, finding)
+			continue
+		}
+		// 値に市区町村が無く、同じ行の「市区町村名」「地方公共団体名」の列に実在の市区町村があるとき。
+		for _, mi := range municipalityCols {
+			if mi >= len(fields) {
 				continue
 			}
-			if finding, ok := d.csvAddressFinding(file, li+1, lines[li], norm, f); ok {
+			municipality := strings.TrimSpace(norm[fields[mi].start:fields[mi].end])
+			if finding, ok := d.csvTownAddressFinding(file, li+1, origLine, norm, f, municipality); ok {
 				out = append(out, finding)
+				break
 			}
 		}
 	}
 	return out
+}
+
+// csvAddressHeaderMaxRow は見出し行を探す範囲（先頭からの物理行数）。
+const csvAddressHeaderMaxRow = 5
+
+// csvAddressHeaderRow は住所の列を決める見出し行を返す。1 行目が見出しらしければ（looksLikeCSVHeader）それを使う。
+// そうでないときは、先頭 csvAddressHeaderMaxRow 行のうち、表題の行の後ろにある見出し行・結合セルで空のセルが
+// 混じる見出し行（「名称,,,郵便番号,所在地,電話番号,…」）を探す（2026-12-08 に児童館の一覧のオープンデータ
+// CSV で実測。1 行目が表題で、列の文脈が無く住所を全モードで見逃していた）。空でないセルが 2 つ以上、
+// どのセルも数字主体でなく 20 字以内で、住所の見出しを 1 つ以上含む行に限る。この緩い見出し行は住所の列の
+// 判定だけに使い、ほかの列の文脈（parseCSVHeader）は変えない。
+func csvAddressHeaderRow(lines []string, delim byte) (row int, norm string, fields []csvField, ok bool) {
+	norm = normalize.Line(lines[0])
+	fields, terminated := splitCSVLine(norm, delim)
+	if terminated && looksLikeCSVHeader(norm, fields) {
+		return 0, norm, fields, true
+	}
+	for row = 0; row < len(lines) && row < csvAddressHeaderMaxRow; row++ {
+		norm = normalize.Line(lines[row])
+		fields, terminated = splitCSVLine(norm, delim)
+		if !terminated || len(fields) < 3 {
+			continue
+		}
+		nonEmpty, address := 0, false
+		valid := true
+		for _, f := range fields {
+			text := strings.TrimSpace(norm[f.start:f.end])
+			if text == "" {
+				continue
+			}
+			if isNumericMajorityText(stripOrdinalPrefix(text)) || utf8.RuneCountInString(text) > 20 {
+				valid = false
+				break
+			}
+			nonEmpty++
+			if rule.IsCSVAddressHeader(text) {
+				address = true
+			}
+		}
+		if valid && address && nonEmpty >= 2 {
+			return row, norm, fields, true
+		}
+	}
+	return 0, "", nil, false
+}
+
+// csvTownAddressFinding は、住所の列の値が町名から始まり（市区町村が無い）、同じ行の市区町村の列 municipality と
+// つなげると実在の市区町村 + 実在の町字 + 番地になるときに、値を jp-address として報告する。
+func (d *Detector) csvTownAddressFinding(file string, lineNo int, origLine, norm string, f csvField, municipality string) (Finding, bool) {
+	if f.start >= f.end || municipality == "" || d.lineIgnored(origLine) {
+		return Finding{}, false
+	}
+	field := norm[f.start:f.end]
+	m := rule.CSVTownAddressValueRe.FindStringSubmatchIndex(field)
+	if m == nil || m[2] < 0 {
+		return Finding{}, false
+	}
+	entity := field[m[2]:m[3]]
+	if !rule.ValidCSVTownAddressValue(municipality, entity) || d.allowlisted(entity) {
+		return Finding{}, false
+	}
+	return d.csvAddressEntityFinding(file, lineNo, origLine, norm, f.start+m[2], entity)
 }
 
 func (d *Detector) csvAddressFinding(file string, lineNo int, origLine, norm string, f csvField) (Finding, bool) {
@@ -67,7 +158,12 @@ func (d *Detector) csvAddressFinding(file string, lineNo int, origLine, norm str
 	if !rule.ValidCSVAddressValue(entity) || d.allowlisted(entity) {
 		return Finding{}, false
 	}
-	rs := len([]rune(norm[:f.start+m[2]]))
+	return d.csvAddressEntityFinding(file, lineNo, origLine, norm, f.start+m[2], entity)
+}
+
+// csvAddressEntityFinding は norm のバイト位置 start から始まる住所 entity の検出を組み立てる。
+func (d *Detector) csvAddressEntityFinding(file string, lineNo int, origLine, norm string, start int, entity string) (Finding, bool) {
+	rs := len([]rune(norm[:start]))
 	re := rs + len([]rune(entity))
 	origRunes := []rune(origLine)
 	if re > len(origRunes) {

@@ -92,6 +92,13 @@ func rejectWideHonorificFragment(line string, start, end int) bool {
 				return false
 			}
 		}
+		// 「<氏名>氏及び<氏名>氏は社外取締役であります」のように、敬称の後に接続の語「及び」「並びに」が続く形は
+		// 別の語の一部ではなく氏名の並びなので、漢字が続く形の棄却から外す（2026-12-08 に公開文書 4,676 件の
+		// 人手確認で、有価証券報告書の注記の 3 人の並びの 2 人目だけを取りこぼす見逃しを実測した。役職名と
+		// 氏名の間に PDF 由来の制御文字が入り、役職名から続く並びのパターンが効かなかった）。
+		if strings.HasPrefix(after, "及び") || strings.HasPrefix(after, "並びに") {
+			break
+		}
 		if r, _ := utf8.DecodeRuneInString(after); after != "" {
 			switch {
 			case r >= 0x4E00 && r <= 0x9FFF || r == '々':

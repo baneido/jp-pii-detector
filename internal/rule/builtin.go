@@ -2210,7 +2210,7 @@ func Builtin() []Rule {
 				// OSS コーパスで実測した偽陽性（小数部・識別子の一部・16 進ダンプ・
 				// ログのタイムスタンプ）の棄却（digit_token_guard.go）。
 				{Re: dgNoAlnumHyphen(`\d{4} \d{4} \d{4}`), Base: Medium,
-					ValidateLine: allValidateLine(rejectSeparatedDigitGroup(" ", 4), rejectNumericTokenPart, rejectHexDumpGroup, rejectYearSequence, rejectSpacedNumberRow)},
+					ValidateLine: allValidateLine(rejectSeparatedDigitGroup(" ", 4), rejectNumericTokenPart, rejectHexDumpGroup, rejectYearSequence, rejectSpacedNumberRow, rejectTimetableNumberRow)},
 				{Re: dgNoAlnumHyphen(`\d{6} \d{6}`), Base: Medium,
 					ValidateLine: allValidateLine(rejectSeparatedDigitGroup(" ", 6), rejectNumericTokenPart, rejectHexDumpGroup,
 						rejectLogTimestamp66(myNumberContext))},
@@ -2309,6 +2309,15 @@ func Builtin() []Rule {
 						`[` + kanji + katakana + `]{1,12}[ 　]` +
 						banchiDash + `)(?:$|[^0-9-])`,
 				), Base: High, Validate: notCalendarDateBanchiAndRealTown},
+				// 同じ形で、町名の途中に「が」「の」「ケ」「ヶ」「ツ」「ッ」を含むもの（「<都><区>霞が関 3-2-6」「<市>丸の内 1-2-3」）。
+				// 2026-12-08 に公開文書 4,676 件の人手確認で、団体の所在地の PDF に 3 か所あり全モードで見逃していたのを
+				// 実測した。町名の先頭と空白の直前は漢字・カタカナに限り、実在の町字名で始まることを同じ Validate で要求する。
+				{Re: regexp.MustCompile(
+					`((?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)` +
+						`[` + kanji + hiragana + katakana + `0-9A-Za-z]{1,20}?[市区町村]` +
+						`[` + kanji + katakana + `]{1,6}[がのケヶツッ][` + kanji + katakana + `]{1,6}[ 　]` +
+						banchiDash + `)(?:$|[^0-9-])`,
+				), Base: High, Validate: notCalendarDateBanchiAndRealTown},
 			},
 		},
 		{
@@ -2404,8 +2413,8 @@ func Builtin() []Rule {
 				// あり、不一致は棄却ではなく Medium への据え置きにしかならない
 				// ため recall には影響しない（dict.MunicipalityThenTownMatch の
 				// コメント参照）。
-				{Re: addressHighRecallMarkedRe, Base: High, Validate: dict.MunicipalityThenTownMatch, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectStatTableChome, rejectNumberedFacility)},
-				{Re: addressHighRecallMarkedRe, Base: Medium, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectStatTableChome, rejectNumberedFacility)},
+				{Re: addressHighRecallMarkedRe, Base: High, Validate: dict.MunicipalityThenTownMatch, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectStatTableChome, rejectNumberedFacility, rejectChomePlaceName)},
+				{Re: addressHighRecallMarkedRe, Base: Medium, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectStatTableChome, rejectNumberedFacility, rejectChomePlaceName)},
 				// マーカーなしダッシュ連結にも同じ twin 方式を適用する。High 側の
 				// Validate は notCalendarDateBanchiAndRealTown（notCalendarDateBanchi と
 				// dict.MunicipalityThenTownMatch の AND 合成）を使い、ISO 日付棄却が
@@ -2430,8 +2439,8 @@ func Builtin() []Rule {
 			Validate:          dict.MunicipalitySuffixMatch,
 			Patterns: []Pattern{
 				// マーカー付き twin と同じ手法（上記コメント参照）。
-				{Re: addressHighRecallKanjiRe, Base: High, Validate: dict.MunicipalityThenTownMatch, ValidateLine: rejectAddressNonAddressNumber},
-				{Re: addressHighRecallKanjiRe, Base: Medium, ValidateLine: rejectAddressNonAddressNumber},
+				{Re: addressHighRecallKanjiRe, Base: High, Validate: dict.MunicipalityThenTownMatch, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectChomePlaceName)},
+				{Re: addressHighRecallKanjiRe, Base: Medium, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectChomePlaceName)},
 			},
 		},
 		{
@@ -3100,6 +3109,13 @@ func Builtin() []Rule {
 					return validFullSplitOrSpacedSurnameGiven(v) || validFullSplitOrSpacedOneSideDict(v)
 				}},
 				{Re: personNameOrgHeadColonIkaRe, Base: Medium, Validate: validPersonNameFullSplit},
+				// 「（会長：<姓> <名>・<会社名> <支店>長）」、「代表取締役社長 <姓><1 字の名>）」、名簿の行
+				// 「委員  <姓> <名>  <部署名>課長」、会議録の「ただいま<氏名>君より」
+				// （name_autoimprove_20261208.go。2026-12-08 に公開文書 4,676 件の人手確認で実測した見逃し）。
+				{Re: personNameOrgHeadColonDotAffilRe, Base: Medium, Validate: validOrgHeadColonDotAffilName},
+				{Re: personNameExecTitleShortGivenRe, Base: Medium, Validate: validExecShortGivenName},
+				{Re: personNameRosterRoleTitleRowRe, Base: Medium, Validate: validTitledSpacedName},
+				{Re: personNameKunTadaimaRe, Base: Medium, Validate: validKunTadaimaName},
 				// 会議録の出席者表の議席番号 + 姓名（2026-10-30 12:00 に実測した見逃し）。
 				{Re: personNameSeatNumberRe, Base: Medium, Validate: validSpacedSurnameGiven},
 				// 代表権のある役職名 + 空白/「である」/括弧 + 氏名（行政処分の公表文書の本文）。

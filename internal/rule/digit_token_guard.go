@@ -740,6 +740,39 @@ func rejectPublicHousingName(line string, start, end int) bool {
 	return true
 }
 
+// addressChomeTailRe は値が「<n>丁目」（算用数字・漢数字）で終わり、番地・号を持たない形。
+var addressChomeTailRe = regexp.MustCompile(`[0-9一二三四五六七八九十]{1,4}丁目$`)
+
+// chomePlaceNameTails は「<町名><n>丁目」の直後に続くと、住所ではなく施設・区域の名前になる語。
+var chomePlaceNameTails = []string{"の一部", "児童館", "児童センター", "公園", "集会所", "公民館", "自治会", "町内会", "町会", "会館", "地内", "外"}
+
+// rejectChomePlaceName は高再現率の住所のうち、番地の無い「<町名><n>丁目」が住所でない形を棄却する。
+// 2026-12-08 に公開文書 4,676 件の人手確認（高再現率だけで出る住所の無作為 14 件のうち 4 件）で実測した偽陽性:
+//   - 施設の名前「<町名>二丁目児童館」、工事の区域「<町名>五丁目外<n>か町地内」（直後が chomePlaceNameTails）
+//   - 通学区域の町丁の並び「…;<町名>三丁目の一部;<町名>四丁目;<町名>五丁目;…」（前後がセミコロン）
+//   - 公営の団地の棟「市営<町名>団地<n>号棟」（値が「団地<n>号」で終わり直後が「棟」）
+//
+// どれも町丁・施設の名前で、特定の人・施設の所在地（番地まである住所）ではない。
+func rejectChomePlaceName(line string, start, end int) bool {
+	v, before, after := line[start:end], line[:start], line[end:]
+	if strings.Contains(v, "団地") && strings.HasSuffix(v, "号") && strings.HasPrefix(after, "棟") {
+		return false
+	}
+	if !addressChomeTailRe.MatchString(v) {
+		return true
+	}
+	for _, w := range chomePlaceNameTails {
+		if strings.HasPrefix(after, w) {
+			return false
+		}
+	}
+	semi := func(s string) bool { return s == ";" || s == "；" }
+	prevSemi := before != "" && (strings.HasSuffix(before, ";") || strings.HasSuffix(before, "；"))
+	r, _ := utf8.DecodeRuneInString(after)
+	nextSemi := after != "" && semi(string(r))
+	return !(prevSemi && nextSemi)
+}
+
 // rejectCommitteeListTail は personNameCommitteeListRe の一致の直後（役職の後）が読点か
 // 行末であることを確かめる。「<姓><名>委員会」「<姓><名>会長賞」のように役職語が別の語の
 // 一部になる形を棄却する。
