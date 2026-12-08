@@ -51,3 +51,34 @@ var CSVAddressValueRe = regexp.MustCompile(
 func ValidCSVAddressValue(v string) bool {
 	return dict.MunicipalitySuffixMatch(v) && notCalendarDateBanchi(v)
 }
+
+// csvMunicipalityHeaders は、行の市区町村を持つ列の見出し（自治体標準オープンデータセットの「市区町村名」、
+// 「地方公共団体名」など）。
+var csvMunicipalityHeaders = map[string]bool{
+	"市区町村名": true, "市区町村": true, "市町村名": true, "市町村": true, "地方公共団体名": true, "自治体名": true, "団体名": true,
+}
+
+// IsCSVMunicipalityHeader は CSV の見出し h が、行の市区町村名を持つ列かを返す。
+func IsCSVMunicipalityHeader(h string) bool {
+	return csvMunicipalityHeaders[strings.TrimSpace(strings.Trim(strings.TrimSpace(h), `"`))]
+}
+
+// CSVTownAddressValueRe は、住所の列のセルの値が町名から始まる形（キャプチャ 1 が住所）。市区町村は同じ行の
+// 別の列にある（「…,大津市,…,<町名>三丁目17-8,…」「…,静岡県静岡市,…,駿河区<町名>二丁目25-45,…」）。
+// 2026-12-08 に公開文書（自治体標準オープンデータセットの施設一覧 CSV）の人手確認で、住所の列の値に
+// 市区町村が無いために全モードで見逃していたのを実測した。
+var CSVTownAddressValueRe = regexp.MustCompile(
+	`^[ "]*([` + kanji + katakana + hiraganaNoParticle + `][` + kanji + hiraganaNoParticle + katakana + `0-9-]{0,30}?` +
+		`(?:` + banchiMarked + `|` + banchiDash + `|\d{1,5}(?:番地)?))(?:$|[ "(（※、,])`,
+)
+
+// ValidCSVTownAddressValue は、同じ行の市区町村の列の値 municipality と住所の列の値 v をつなげたものが、
+// 実在の市区町村 + 実在の町字で始まり（dict.MunicipalityThenTownMatch）、番地が暦日の形でないことを確かめる。
+// municipality は市・区・町・村で終わる値に限る（「福岡県」だけの列や団体名は通さない）。
+func ValidCSVTownAddressValue(municipality, v string) bool {
+	if !strings.HasSuffix(municipality, "市") && !strings.HasSuffix(municipality, "区") &&
+		!strings.HasSuffix(municipality, "町") && !strings.HasSuffix(municipality, "村") {
+		return false
+	}
+	return dict.MunicipalityThenTownMatch(municipality+v) && notCalendarDateBanchi(v)
+}
