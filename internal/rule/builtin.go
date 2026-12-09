@@ -2413,15 +2413,15 @@ func Builtin() []Rule {
 				// あり、不一致は棄却ではなく Medium への据え置きにしかならない
 				// ため recall には影響しない（dict.MunicipalityThenTownMatch の
 				// コメント参照）。
-				{Re: addressHighRecallMarkedRe, Base: High, Validate: dict.MunicipalityThenTownMatch, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectStatTableChome, rejectNumberedFacility, rejectChomePlaceName)},
-				{Re: addressHighRecallMarkedRe, Base: Medium, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectStatTableChome, rejectNumberedFacility, rejectChomePlaceName)},
+				{Re: addressHighRecallMarkedRe, Base: High, Validate: dict.MunicipalityThenTownMatch, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectStatTableChome, rejectNumberedFacility, rejectChomePlaceName, rejectAddressReportTitle)},
+				{Re: addressHighRecallMarkedRe, Base: Medium, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectStatTableChome, rejectNumberedFacility, rejectChomePlaceName, rejectAddressReportTitle)},
 				// マーカーなしダッシュ連結にも同じ twin 方式を適用する。High 側の
 				// Validate は notCalendarDateBanchiAndRealTown（notCalendarDateBanchi と
 				// dict.MunicipalityThenTownMatch の AND 合成）を使い、ISO 日付棄却が
 				// High 側でも失われないようにする（経緯・理由は
 				// addressHighRecallDashRe・notCalendarDateBanchiAndRealTown 各コメント参照）。
-				{Re: addressHighRecallDashRe, Base: High, Validate: notCalendarDateBanchiAndRealTown, ValidateLine: allValidateLine(rejectPublicHousingName, rejectNumberedFacility)},
-				{Re: addressHighRecallDashRe, Base: Medium, Validate: notCalendarDateBanchi, ValidateLine: allValidateLine(rejectPublicHousingName, rejectNumberedFacility)},
+				{Re: addressHighRecallDashRe, Base: High, Validate: notCalendarDateBanchiAndRealTown, ValidateLine: allValidateLine(rejectPublicHousingName, rejectNumberedFacility, rejectAddressReportTitle)},
+				{Re: addressHighRecallDashRe, Base: Medium, Validate: notCalendarDateBanchi, ValidateLine: allValidateLine(rejectPublicHousingName, rejectNumberedFacility, rejectAddressReportTitle)},
 			},
 		},
 		{
@@ -2439,8 +2439,8 @@ func Builtin() []Rule {
 			Validate:          dict.MunicipalitySuffixMatch,
 			Patterns: []Pattern{
 				// マーカー付き twin と同じ手法（上記コメント参照）。
-				{Re: addressHighRecallKanjiRe, Base: High, Validate: dict.MunicipalityThenTownMatch, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectChomePlaceName)},
-				{Re: addressHighRecallKanjiRe, Base: Medium, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectChomePlaceName)},
+				{Re: addressHighRecallKanjiRe, Base: High, Validate: dict.MunicipalityThenTownMatch, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectChomePlaceName, rejectAddressReportTitle)},
+				{Re: addressHighRecallKanjiRe, Base: Medium, ValidateLine: allValidateLine(rejectAddressNonAddressNumber, rejectChomePlaceName, rejectAddressReportTitle)},
 			},
 		},
 		{
@@ -3116,6 +3116,15 @@ func Builtin() []Rule {
 				{Re: personNameExecTitleShortGivenRe, Base: Medium, Validate: validExecShortGivenName},
 				{Re: personNameRosterRoleTitleRowRe, Base: Medium, Validate: validTitledSpacedName},
 				{Re: personNameKunTadaimaRe, Base: Medium, Validate: validKunTadaimaName},
+				// 会議録の「○<氏名>君」「○委員以外の議員（<氏名>君）」「理事<氏名>君から」「〔<氏名>君…〕」「許します。<氏名>君。」の
+				// 辞書に無い姓・名の氏名と、判決書の字間の広い氏名（name_autoimprove_20261209.go。2026-12-09 に公開文書
+				// 1,602 件の人手確認で実測した見逃し）。
+				{Re: personNameKunSpeakerBareRe, Base: Medium, Validate: validKunBareSpeakerName},
+				{Re: personNameKunNonMemberRe, Base: Medium, Validate: validKunBareSpeakerName},
+				{Re: personNameKunTitlePrefixRe, Base: Medium, Validate: validKunInBodyName},
+				{Re: personNameKunBracketNoteRe, Base: Medium, Validate: validKunInBodyName},
+				{Re: personNameKunAllowCallRe, Base: Medium, Validate: validKunInBodyName},
+				{Re: personNameLetterSpacedWideRe, Base: Medium, Validate: validLetterSpacedName},
 				// 会議録の出席者表の議席番号 + 姓名（2026-10-30 12:00 に実測した見逃し）。
 				{Re: personNameSeatNumberRe, Base: Medium, Validate: validSpacedSurnameGiven},
 				// 代表権のある役職名 + 空白/「である」/括弧 + 氏名（行政処分の公表文書の本文）。

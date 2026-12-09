@@ -98,6 +98,17 @@ func csvAddressHeaderRow(lines []string, delim byte) (row int, norm string, fiel
 	if terminated && looksLikeCSVHeader(norm, fields) {
 		return 0, norm, fields, true
 	}
+	// 見出しのセルに改行がある（「"燃料\n種類①"」）とき、見出し行は複数の物理行にまたがる。引用符が閉じる
+	// 物理行までを空白でつないで 1 行の見出しとして読む（2026-12-09 にばい煙発生施設の一覧のオープンデータ
+	// CSV で実測。見出しの途中の改行で見出しが読めず、「所在地」の列の住所を全モードで見逃していた）。
+	if !terminated {
+		if next, closed := csvUnterminatedRecordEnd(lines, 0); closed && next <= csvAddressHeaderMaxRow {
+			joined := normalize.Line(strings.Join(lines[:next], " "))
+			if jf, ok := splitCSVLine(joined, delim); ok && looksLikeCSVHeader(joined, jf) {
+				return next - 1, joined, jf, true
+			}
+		}
+	}
 	for row = 0; row < len(lines) && row < csvAddressHeaderMaxRow; row++ {
 		norm = normalize.Line(lines[row])
 		fields, terminated = splitCSVLine(norm, delim)
@@ -138,7 +149,7 @@ func (d *Detector) csvTownAddressFinding(file string, lineNo int, origLine, norm
 	if m == nil || m[2] < 0 {
 		return Finding{}, false
 	}
-	entity := field[m[2]:m[3]]
+	entity := csvAddressEntityWithGo(field, m[2], m[3])
 	if !rule.ValidCSVTownAddressValue(municipality, entity) || d.allowlisted(entity) {
 		return Finding{}, false
 	}
@@ -154,7 +165,7 @@ func (d *Detector) csvAddressFinding(file string, lineNo int, origLine, norm str
 	if m == nil || m[2] < 0 {
 		return Finding{}, false
 	}
-	entity := field[m[2]:m[3]]
+	entity := csvAddressEntityWithGo(field, m[2], m[3])
 	if !rule.ValidCSVAddressValue(entity) || d.allowlisted(entity) {
 		return Finding{}, false
 	}
@@ -189,4 +200,13 @@ func (d *Detector) csvAddressEntityFinding(file string, lineNo int, origLine, no
 	}
 	finalizeFindingScore(&finding)
 	return finding, true
+}
+
+// csvAddressEntityWithGo は住所の列の値の一致 field[start:end] を返す。直後が「号」のとき（「<n>番<n>号1F」で
+// 正規表現が「号」を外して一致したとき）は「号」まで延ばす。
+func csvAddressEntityWithGo(field string, start, end int) string {
+	if strings.HasPrefix(field[end:], "号") {
+		end += len("号")
+	}
+	return field[start:end]
 }
