@@ -96,13 +96,14 @@ func TestLetterSpacedNameWideGap(t *testing.T) {
 }
 
 // TestCSVAddressColumnBuildingTail は、CSV の住所の列の値で番地の直後にビル名・階が地続きで続く形
-// （施術所・美容所の一覧の「<市><区><町名><n>丁目<n>番<n>号1F」）を、番地までの範囲で拾うことを確認する。
+// （施術所・美容所の一覧の「<市><区><町名><n>丁目<n>番<n>号1F」）を拾うことを確認する。範囲は建物名・階まで
+// 含める（従来の行単位の住所パターンが「…<n>号<マンション名><n>号」まで拾っていたのと揃え、部屋番号を残さない）。
 func TestCSVAddressColumnBuildingTail(t *testing.T) {
 	d := newDetector(t, "")
 	content := "施設名称,施設所在地,施設ビル名,開設者法人名,開設者法人住所\n" +
 		"架空美容室,福岡市中央区天神一丁目99番99号１Ｆ,,株式会社架空,福岡市東区箱崎三丁目99番99号架空ビル５階\n" + // jp-pii-detector:ignore（合成ケース。番地・ビル名は架空）
 		"架空美容室,福岡市中央区大名1-99-99架空ビル2階,,,\n" // jp-pii-detector:ignore（合成ケース）
-	want := []string{"福岡市中央区天神一丁目99番99号", "福岡市東区箱崎三丁目99番99号", "福岡市中央区大名1-99-99"} // jp-pii-detector:ignore（合成ケース）
+	want := []string{"福岡市中央区天神一丁目99番99号１Ｆ", "福岡市東区箱崎三丁目99番99号架空ビル５階", "福岡市中央区大名1-99-99架空ビル2階"} // jp-pii-detector:ignore（合成ケース）
 	if got := ruleMatches(d, "a.csv", content, "jp-address"); !reflect.DeepEqual(got, want) {
 		t.Errorf("building tail: got %q, want %q", got, want)
 	}
@@ -148,5 +149,19 @@ func TestHighRecallAddressReportTitle(t *testing.T) {
 	}
 	if got := ruleMatches(d, "f.txt", "設置場所 牧之原市静波9999番地9\n", "jp-address-high-recall"); len(got) != 1 { // jp-pii-detector:ignore（合成ケース。番地は架空）
 		t.Errorf("real address: got %q, want 1", got)
+	}
+}
+
+// TestCSVAddressColumnBanchiNotCut は、番地の後ろを緩めたことで「<n>番<n>－<n>号」「<n>番地の<n>」の番地が
+// 途中（「<n>」）で切れないことを確認する（2026-12-09 の修正の途中で、施術所の一覧の CSV で実測した範囲の切れ）。
+func TestCSVAddressColumnBanchiNotCut(t *testing.T) {
+	d := newDetector(t, "")
+	content := "施設名称,施設所在地\n" +
+		"架空院,福岡市博多区東月隈三丁目99番9－999号\n" + // jp-pii-detector:ignore（合成ケース。番地は架空）
+		"架空院,福岡市博多区住吉二丁目9番9号999\n" + // jp-pii-detector:ignore（合成ケース）
+		"架空院,静岡市葵区日出町9番地の9\n" // jp-pii-detector:ignore（合成ケース）
+	want := []string{"福岡市博多区東月隈三丁目99番9－999号", "福岡市博多区住吉二丁目9番9号999", "静岡市葵区日出町9番地の9"} // jp-pii-detector:ignore（合成ケース）
+	if got := ruleMatches(d, "a.csv", content, "jp-address"); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

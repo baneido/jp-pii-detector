@@ -21,9 +21,9 @@ import (
 // 「号」で終わる banchiMarked 側に寄るので、実在の市区町村を要求して落とす）。
 // 2026-12-09 に、番地の直後にビル名・階が地続きで続くセル（「<市><区><町名><n>丁目<n>番<n>号1F」
 // 「…<n>番<n>号<ビル名>5階」「<町名>1-11-27<ビル名>2階」。施術所・美容所の一覧の CSV で 600 件余り）を
-// 全モードで見逃していたのを実測し、番地の後ろは数字・ダッシュ以外なら何でもよいことにした（番地の途中で
-// 切らないため数字・ダッシュは除く。「号」の後ろが数字のときは正規表現が「号」を外して一致するので、
-// 検出側で「号」まで範囲を延ばす）。
+// 全モードで見逃していたのを実測し、番地の後ろは番地の続きになる字（数字・ダッシュ・番・丁・目・地・条・の・ノ）
+// 以外なら何でもよいことにした（「<n>番<n>－<n>号」を「<n>」で切らないため。「号」の後ろが数字のときは
+// 正規表現が「号」を外して一致するので、検出側で「号」まで範囲を延ばす）。
 
 // csvAddressHeaderExcludes は住所の列とみなさない見出しの語（住所の一部だけの列・コード・座標）。
 var csvAddressHeaderExcludes = []string{
@@ -51,7 +51,7 @@ var CSVAddressValueRe = regexp.MustCompile(
 	`^[ "]*((?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)?` +
 		`[` + kanji + hiragana + katakana + `]{1,15}?[市区町村]` +
 		`[` + kanji + hiraganaNoParticle + katakana + `0-9-]{0,30}?` +
-		`(?:` + banchiMarked + `|` + banchiDash + `|\d{1,5}(?:番地)?))(?:$|[^0-9-])`,
+		`(?:` + banchiMarked + `|` + banchiDash + `|\d{1,5}(?:番地)?))(?:$|[^0-9\-番丁目地条のノ])`,
 )
 
 // ValidCSVAddressValue は住所の列の値を検証する。実在の市区町村名を含み、番地が暦日の形でないこと。
@@ -76,7 +76,7 @@ func IsCSVMunicipalityHeader(h string) bool {
 // 市区町村が無いために全モードで見逃していたのを実測した。
 var CSVTownAddressValueRe = regexp.MustCompile(
 	`^[ "]*([` + kanji + katakana + hiraganaNoParticle + `][` + kanji + hiraganaNoParticle + katakana + `0-9-]{0,30}?` +
-		`(?:` + banchiMarked + `|` + banchiDash + `|\d{1,5}(?:番地)?))(?:$|[^0-9-])`,
+		`(?:` + banchiMarked + `|` + banchiDash + `|\d{1,5}(?:番地)?))(?:$|[^0-9\-番丁目地条のノ])`,
 )
 
 // ValidCSVTownAddressValue は、同じ行の市区町村の列の値 municipality と住所の列の値 v をつなげたものが、

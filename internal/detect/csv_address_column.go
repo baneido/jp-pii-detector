@@ -202,10 +202,18 @@ func (d *Detector) csvAddressEntityFinding(file string, lineNo int, origLine, no
 	return finding, true
 }
 
-// csvAddressEntityWithGo は住所の列の値の一致 field[start:end] を返す。直後が「号」のとき（「<n>番<n>号1F」で
-// 正規表現が「号」を外して一致したとき）は「号」まで延ばす。
+// csvAddressEntityWithGo は住所の列の値の一致 field[start:end] を、番地の後ろの建物名・階・部屋番号まで延ばして返す。
+// 正規表現は番地の直後で止まる（「<n>番<n>号1F」では「号」も外して一致する）が、従来の行単位の住所パターンは
+// 「…<n>号<マンション名><n>号」「…<n>号202」まで拾っていたので、範囲が短くなってマスクが部屋番号を残さないよう、
+// セルの中で空白・引用符・括弧・注記・読点・カンマの手前まで（40 字以内）を住所に含める。
 func csvAddressEntityWithGo(field string, start, end int) string {
-	if strings.HasPrefix(field[end:], "号") {
+	tail := field[end:]
+	if i := strings.IndexAny(tail, ` "(（※、,`); i >= 0 {
+		tail = tail[:i]
+	}
+	if utf8.RuneCountInString(tail) <= 40 {
+		end += len(tail)
+	} else if strings.HasPrefix(tail, "号") {
 		end += len("号")
 	}
 	return field[start:end]
