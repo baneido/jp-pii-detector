@@ -19,6 +19,11 @@ import (
 // 実在の市区町村名を含む（dict.MunicipalitySuffixMatch）ものだけを拾う。番地の後ろはセルの終わり・空白・
 // 括弧・注記（※）・読点に限る（「<市>第<n>号」のような番号は町名の文字クラスに「第」を含めても
 // 「号」で終わる banchiMarked 側に寄るので、実在の市区町村を要求して落とす）。
+// 2026-12-09 に、番地の直後にビル名・階が地続きで続くセル（「<市><区><町名><n>丁目<n>番<n>号1F」
+// 「…<n>番<n>号<ビル名>5階」「<町名>1-11-27<ビル名>2階」。施術所・美容所の一覧の CSV で 600 件余り）を
+// 全モードで見逃していたのを実測し、番地の後ろは番地の続きになる字（数字・ダッシュ・番・丁・目・地・条・の・ノ）
+// 以外なら何でもよいことにした（「<n>番<n>－<n>号」を「<n>」で切らないため。「号」の後ろが数字のときは
+// 正規表現が「号」を外して一致するので、検出側で「号」まで範囲を延ばす）。
 
 // csvAddressHeaderExcludes は住所の列とみなさない見出しの語（住所の一部だけの列・コード・座標）。
 var csvAddressHeaderExcludes = []string{
@@ -28,7 +33,9 @@ var csvAddressHeaderExcludes = []string{
 // IsCSVAddressHeader は CSV の見出し h が住所の列（「住所」「所在地」「実施施設住所」「所在地_連結表記」）かを返す。
 func IsCSVAddressHeader(h string) bool {
 	h = strings.TrimSpace(strings.Trim(strings.TrimSpace(h), `"`))
-	if !strings.Contains(h, "住所") && !strings.Contains(h, "所在地") {
+	// 「設置場所」は危険物施設の一覧の住所の列（2026-12-09 に給油取扱所の一覧のオープンデータ CSV で実測。
+	// 「設置場所-1」の列の「<市><区><町名><番地>」を既定モードで見逃していた）。
+	if !strings.Contains(h, "住所") && !strings.Contains(h, "所在地") && !strings.Contains(h, "設置場所") {
 		return false
 	}
 	for _, x := range csvAddressHeaderExcludes {
@@ -44,7 +51,7 @@ var CSVAddressValueRe = regexp.MustCompile(
 	`^[ "]*((?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)?` +
 		`[` + kanji + hiragana + katakana + `]{1,15}?[市区町村]` +
 		`[` + kanji + hiraganaNoParticle + katakana + `0-9-]{0,30}?` +
-		`(?:` + banchiMarked + `|` + banchiDash + `|\d{1,5}(?:番地)?))(?:$|[ "(（※、,])`,
+		`(?:` + banchiMarked + `|` + banchiDash + `|\d{1,5}(?:番地)?))(?:$|[^0-9\-番丁目地条のノ])`,
 )
 
 // ValidCSVAddressValue は住所の列の値を検証する。実在の市区町村名を含み、番地が暦日の形でないこと。
@@ -69,7 +76,7 @@ func IsCSVMunicipalityHeader(h string) bool {
 // 市区町村が無いために全モードで見逃していたのを実測した。
 var CSVTownAddressValueRe = regexp.MustCompile(
 	`^[ "]*([` + kanji + katakana + hiraganaNoParticle + `][` + kanji + hiraganaNoParticle + katakana + `0-9-]{0,30}?` +
-		`(?:` + banchiMarked + `|` + banchiDash + `|\d{1,5}(?:番地)?))(?:$|[ "(（※、,])`,
+		`(?:` + banchiMarked + `|` + banchiDash + `|\d{1,5}(?:番地)?))(?:$|[^0-9\-番丁目地条のノ])`,
 )
 
 // ValidCSVTownAddressValue は、同じ行の市区町村の列の値 municipality と住所の列の値 v をつなげたものが、

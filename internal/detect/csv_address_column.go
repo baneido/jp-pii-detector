@@ -98,6 +98,17 @@ func csvAddressHeaderRow(lines []string, delim byte) (row int, norm string, fiel
 	if terminated && looksLikeCSVHeader(norm, fields) {
 		return 0, norm, fields, true
 	}
+	// 見出しのセルに改行がある（「"燃料\n種類①"」）とき、見出し行は複数の物理行にまたがる。引用符が閉じる
+	// 物理行までを空白でつないで 1 行の見出しとして読む（2026-12-09 にばい煙発生施設の一覧のオープンデータ
+	// CSV で実測。見出しの途中の改行で見出しが読めず、「所在地」の列の住所を全モードで見逃していた）。
+	if !terminated {
+		if next, closed := csvUnterminatedRecordEnd(lines, 0); closed && next <= csvAddressHeaderMaxRow {
+			joined := normalize.Line(strings.Join(lines[:next], " "))
+			if jf, ok := splitCSVLine(joined, delim); ok && looksLikeCSVHeader(joined, jf) {
+				return next - 1, joined, jf, true
+			}
+		}
+	}
 	for row = 0; row < len(lines) && row < csvAddressHeaderMaxRow; row++ {
 		norm = normalize.Line(lines[row])
 		fields, terminated = splitCSVLine(norm, delim)
@@ -138,7 +149,7 @@ func (d *Detector) csvTownAddressFinding(file string, lineNo int, origLine, norm
 	if m == nil || m[2] < 0 {
 		return Finding{}, false
 	}
-	entity := field[m[2]:m[3]]
+	entity := csvAddressEntityWithGo(field, m[2], m[3])
 	if !rule.ValidCSVTownAddressValue(municipality, entity) || d.allowlisted(entity) {
 		return Finding{}, false
 	}
@@ -154,7 +165,7 @@ func (d *Detector) csvAddressFinding(file string, lineNo int, origLine, norm str
 	if m == nil || m[2] < 0 {
 		return Finding{}, false
 	}
-	entity := field[m[2]:m[3]]
+	entity := csvAddressEntityWithGo(field, m[2], m[3])
 	if !rule.ValidCSVAddressValue(entity) || d.allowlisted(entity) {
 		return Finding{}, false
 	}
@@ -189,4 +200,31 @@ func (d *Detector) csvAddressEntityFinding(file string, lineNo int, origLine, no
 	}
 	finalizeFindingScore(&finding)
 	return finding, true
+}
+
+// csvAddressTailNotes は住所の列の値で番地の後ろに付く注記の語（地番の範囲・位置の目安）。
+var csvAddressTailNotes = []string{"ほか", "他", "外", "付近", "先", "地先", "及び", "以下"}
+
+// csvAddressEntityWithGo は住所の列の値の一致 field[start:end] を、番地の後ろの建物名・階・部屋番号まで延ばして返す。
+// 正規表現は番地の直後で止まる（「<n>番<n>号1F」では「号」も外して一致する）が、従来の行単位の住所パターンは
+// 「…<n>号<マンション名><n>号」「…<n>号202」まで拾っていたので、範囲が短くなってマスクが部屋番号を残さないよう、
+// セルの中で空白・引用符・括弧・注記・読点・カンマ・スラッシュ・中黒と、注記の語（csvAddressTailNotes）の手前まで
+// （40 字以内）を住所に含める。
+func csvAddressEntityWithGo(field string, start, end int) string {
+	tail := field[end:]
+	if i := strings.IndexAny(tail, ` "(（※、,/・`); i >= 0 {
+		tail = tail[:i]
+	}
+	// 番地の後ろの注記（「…<n>-<n>ほか」「…<n>番地付近」「…<n>-<n>先」）は住所に含めない。
+	for _, w := range csvAddressTailNotes {
+		if i := strings.Index(tail, w); i >= 0 {
+			tail = tail[:i]
+		}
+	}
+	if utf8.RuneCountInString(tail) <= 40 {
+		end += len(tail)
+	} else if strings.HasPrefix(tail, "号") {
+		end += len("号")
+	}
+	return field[start:end]
 }
