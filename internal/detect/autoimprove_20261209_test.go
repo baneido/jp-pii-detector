@@ -165,3 +165,32 @@ func TestCSVAddressColumnBanchiNotCut(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+// TestCSVAddressColumnTailNotes は、CSV の住所の列の値で番地の後ろに付く注記（「ほか」「付近」「先」・地番の並び）を
+// 範囲に含めないことを確認する。
+func TestCSVAddressColumnTailNotes(t *testing.T) {
+	d := newDetector(t, "")
+	content := "名称,所在地\n" +
+		"架空遺跡,宮崎県都城市梅北町9999-9ほか\n" + // jp-pii-detector:ignore（合成ケース。地番は架空）
+		"架空地点,鹿児島県奄美市名瀬久里町99-99付近\n" + // jp-pii-detector:ignore（合成ケース）
+		"架空遺跡,宮崎県宮崎市大字跡江9999-9/9999-8\n" // jp-pii-detector:ignore（合成ケース）
+	want := []string{"宮崎県都城市梅北町9999-9", "鹿児島県奄美市名瀬久里町99-99", "宮崎県宮崎市大字跡江9999-9"} // jp-pii-detector:ignore（合成ケース）
+	if got := ruleMatches(d, "a.csv", content, "jp-address"); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+// TestKunInBodyChainedTitle は、役割の語が続く「委員議長<氏名>君。」「<法人>理事長<氏名>君、」で、役割の語の一部を
+// 氏名に含めないことを確認する。
+func TestKunInBodyChainedTitle(t *testing.T) {
+	d := newDetector(t, "")
+	tests := []struct{ text, want string }{
+		{"同日、裁判官訴追委員議長続花子君。\n", "続花子"},    // jp-pii-detector:ignore（合成ケース。架空の氏名）
+		{"架空機構理事長田中昶君、日本架空協会会長\n", "田中昶"}, // jp-pii-detector:ignore（合成ケース。架空の氏名）
+	}
+	for _, tt := range tests {
+		if got := ruleMatches(d, "f.txt", tt.text, "person-name-role-label"); !reflect.DeepEqual(got, []string{tt.want}) {
+			t.Errorf("%q: got %q, want [%q]", tt.text, got, tt.want)
+		}
+	}
+}
