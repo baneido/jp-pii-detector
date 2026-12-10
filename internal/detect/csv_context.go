@@ -278,18 +278,46 @@ type csvHeader struct {
 	negative []string
 }
 
-// parseCSVHeader は 1 行目をヘッダとしてパースする。ヘッダ行らしくない
-// （looksLikeCSVHeader が false）場合や、引用符が閉じない場合は ok=false。
-func parseCSVHeader(lines []string, delim byte) (csvHeader, bool) {
+// csvHeaderMaxPhysicalRows は、セルの中に改行のある見出しレコードを読むときの物理行数の上限。
+const csvHeaderMaxPhysicalRows = 5
+
+// csvHeaderRecord は CSV/TSV の見出しレコードを返す。ふつうは 1 行目で、dataStart は 1。
+// 見出しのセルに改行がある（「"指定年月日\n（開始）"」）ときは、引用符が閉じる物理行までを空白でつないで
+// 1 行の見出しとして読み、dataStart はその次の物理行になる。
+//
+// 2026-12-10 に指定医療機関の一覧のオープンデータ CSV で実測: 最後の 2 列の見出しにだけ改行があるために
+// 1 行目の引用符が閉じず、ファイル全体で列の文脈が使われていなかった（「郵便番号」の列の郵便番号 1,100 件余りと
+// 「開設者名」の列の個人の氏名を全モードで見逃していた）。住所の列（csvAddressHeaderRow）は 2026-12-09 に
+// 同じ読み方にしてあり、ここで列の文脈全体・氏名の列・事業者名の列に広げる。
+func csvHeaderRecord(lines []string, delim byte) (norm string, fields []csvField, dataStart int, ok bool) {
 	if len(lines) == 0 {
-		return csvHeader{}, false
+		return "", nil, 0, false
 	}
-	norm := normalize.Line(lines[0])
+	norm = normalize.Line(lines[0])
 	fields, terminated := splitCSVLine(norm, delim)
-	if !terminated || !looksLikeCSVHeader(norm, fields) {
-		return csvHeader{}, false
+	if terminated {
+		return norm, fields, 1, looksLikeCSVHeader(norm, fields)
 	}
-	return columnHeaderFromFields(norm, fields), true
+	next, closed := csvUnterminatedRecordEnd(lines, 0)
+	if !closed || next > csvHeaderMaxPhysicalRows {
+		return "", nil, 0, false
+	}
+	norm = normalize.Line(strings.Join(lines[:next], " "))
+	fields, terminated = splitCSVLine(norm, delim)
+	if !terminated || !looksLikeCSVHeader(norm, fields) {
+		return "", nil, 0, false
+	}
+	return norm, fields, next, true
+}
+
+// parseCSVHeader は見出しレコード（ふつうは 1 行目）をヘッダとしてパースする。ヘッダ行らしくない
+// （looksLikeCSVHeader が false）場合や、引用符が閉じない場合は ok=false。dataStart はデータ行の先頭。
+func parseCSVHeader(lines []string, delim byte) (h csvHeader, dataStart int, ok bool) {
+	norm, fields, dataStart, ok := csvHeaderRecord(lines, delim)
+	if !ok {
+		return csvHeader{}, 0, false
+	}
+	return columnHeaderFromFields(norm, fields), dataStart, true
 }
 
 // columnHeaderFromFields は分割済みのヘッダフィールドから列ごとの
@@ -323,11 +351,11 @@ func columnHeaderFromFields(norm string, fields []csvField) csvHeader {
 func csvLineContexts(file string, lines []string) []lineContext {
 	out := make([]lineContext, len(lines))
 	delim := csvDelimiterForPath(file)
-	header, ok := parseCSVHeader(lines, delim)
+	header, dataStart, ok := parseCSVHeader(lines, delim)
 	if !ok {
 		return out
 	}
-	csvAssignColumnContexts(out, lines, delim, header, 1)
+	csvAssignColumnContexts(out, lines, delim, header, dataStart)
 	return out
 }
 
@@ -346,7 +374,7 @@ func csvLineContexts(file string, lines []string) []lineContext {
 func csvDiffLineContexts(file, header string, lines []string) []lineContext {
 	out := make([]lineContext, len(lines))
 	delim := csvDelimiterForPath(file)
-	h, ok := parseCSVHeader([]string{header}, delim)
+	h, _, ok := parseCSVHeader([]string{header}, delim)
 	if !ok {
 		return out
 	}
@@ -435,12 +463,8 @@ func (d *Detector) scanCSVNameColumns(file string, lines []string) []Finding {
 		return nil
 	}
 	delim := csvDelimiterForPath(file)
-	if len(lines) == 0 {
-		return nil
-	}
-	headerNorm := normalize.Line(lines[0])
-	headerFields, terminated := splitCSVLine(headerNorm, delim)
-	if !terminated || !looksLikeCSVHeader(headerNorm, headerFields) {
+	headerNorm, headerFields, dataStart, ok := csvHeaderRecord(lines, delim)
+	if !ok {
 		return nil
 	}
 	nameCols := map[int]bool{}
@@ -467,7 +491,7 @@ func (d *Detector) scanCSVNameColumns(file string, lines []string) []Finding {
 		return nil
 	}
 	var out []Finding
-	for li := 1; li < len(lines); li++ {
+	for li := dataStart; li < len(lines); li++ {
 		norm := normalize.Line(lines[li])
 		fields, terminated := splitCSVLine(norm, delim)
 		if !terminated {

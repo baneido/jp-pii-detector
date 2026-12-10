@@ -419,7 +419,7 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	candidates = append(candidates, d.scanFieldAdjacentNames(file, lines)...)
 	if sourceKindForPath(file) == sourceKindCSV {
 		// 既定モードの「法人名」「営業者氏名」列の個人事業者の氏名（csv_operator_name.go）。
-		candidates = append(candidates, d.scanCSVOperatorNameColumns(file, lines)...)
+		candidates = append(candidates, d.scanCSVOperatorNameColumns(file, lines, candidates)...)
 		// 既定モードの「住所」「所在地」列の都道府県なし・番地が数字だけの住所（csv_address_column.go）。
 		candidates = append(candidates, d.scanCSVAddressColumns(file, lines)...)
 	}
