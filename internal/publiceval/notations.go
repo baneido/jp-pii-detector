@@ -1866,8 +1866,9 @@ func notationSpecs() []notationCase {
 	const budgetHead = "会計,款,項,目,事業,状態,名称,区分,科目コード,科目名\n"
 	negFile(tbk, "yosan_1.csv", budgetHead+"国保,保険給付費,療養諸費,21,一般被保険者療養費,使用可能,一般被保険者療養費,経常,11999900,その他")
 	negFile(tbk, "yosan_2.csv", budgetHead+"国保,諸支出金,償還金,51,退職被保険者等保険税還付金,使用可能,退職被保険者等保険税還付金,経常,31999900,その他")
-	negFile(tbk, "yosan_3.csv", budgetHead+"一般,総務費,徴税費,44,口座照会手数料,使用可能,口座照会手数料,経常,2020000,徴税費") // jp-pii-detector:ignore（合成ケース。架空の値）
-	pos(tbk, "jp-bank-account", "口座振替手数料の返金先 口座番号 2020000")                                     // jp-pii-detector:ignore（合成ケース。架空の値）
+	negFile(tbk, "yosan_3.csv", budgetHead+"1：普通会計,総務費,徴税費,44,口座照会手数料,使用可能,口座照会手数料,経常,2020000,徴税費")
+	negFile(tbk, "yosan_4.csv", budgetHead+"国保,保険給付費,移送費,21,一般被保険者移送費,使用可能,一般被保険者移送費,経常,11999900,その他") // jp-pii-detector:ignore（合成ケース。架空の値）
+	pos(tbk, "jp-bank-account", "口座振替手数料の返金先 口座番号 2020000")                                            // jp-pii-detector:ignore（合成ケース。架空の値）
 	negFile(tbk, "boshu.txt", "募集馬名 カクウノウマの24\t生年月日 2024年03月20日")
 	negFile(tbk, "kessan.txt", "（単位：百万円、％）\n増減額 増減率")
 	return out

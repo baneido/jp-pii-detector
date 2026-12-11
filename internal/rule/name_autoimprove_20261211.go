@@ -63,8 +63,9 @@ func validLegislatorKanaGivenName(v string) bool {
 }
 
 // healthBudgetItemRe は予算書・決算書の科目名（「一般被保険者療養費」「退職被保険者等保険税還付金」
-// 「…保険証利用に係る広報事業補助金」）。文脈の語「被保険者」「保険証」が科目名の一部になっている形。
-var healthBudgetItemRe = regexp.MustCompile(`(?:被保険者|保険証)[^,"\t 　]{0,24}(?:療養費|給付費|給付費分|保険税|保険料|還付金|納付金|負担金|補助金|交付金|事業費)`)
+// 「一般被保険者移送費」「…保険証利用に係る広報事業補助金」）。文脈の語「被保険者」「保険証」で始まる語が、
+// 費・金・税・料・分・報酬で終わって欄が閉じる形。
+var healthBudgetItemRe = regexp.MustCompile(`(?:被保険者|保険証)[^,"\t 　]{0,24}(?:費|金|税|料|分|報酬)(?:[,"\t]|$)`)
 
 // rejectHealthBudgetItemRow は 8 桁の値のある行の文脈の語が予算の科目名の中にだけあるときに棄却する。
 // 2026-12-11 に町の予算書のオープンデータ CSV 3 件で実測した偽陽性 43 件: 「…,一般被保険者療養費,使用可能,…,経常,
@@ -92,12 +93,13 @@ func rejectBankFeeItemRow(line string, _, _ int) bool {
 	if !bankFeeItemRe.MatchString(line) {
 		return true
 	}
-	for _, label := range []string{"口座番号", "普通", "当座", "銀行", "金庫", "支店", "account"} {
+	for _, label := range []string{"口座番号", "預金", "当座", "銀行", "金庫", "支店", "account"} {
 		if strings.Contains(line, label) {
 			return true
 		}
 	}
-	return false
+	// 「普通」は預金種別の語だが、予算書の「普通会計」は除く。
+	return strings.Contains(strings.ReplaceAll(line, "普通会計", ""), "普通")
 }
 
 // rejectHorseBirthdate は競走馬の「生年月日」を棄却する。2026-12-11 に一口馬主クラブの募集馬のページ
