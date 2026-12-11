@@ -2623,7 +2623,7 @@ func Builtin() []Rule {
 			RequireContextWindow: digitRuleRequireContextWindow,
 			Validate:             validBankAccount,
 			Patterns: []Pattern{
-				{Re: dg(`\d{7}`), Base: Medium, RequireContext: true, ValidateLine: allValidateLine(rejectYuchoAccountSuffix, rejectPagerDigits)},
+				{Re: dg(`\d{7}`), Base: Medium, RequireContext: true, ValidateLine: allValidateLine(rejectYuchoAccountSuffix, rejectPagerDigits, rejectBankFeeItemRow)},
 				// 空白・スラッシュ区切り（3+4）。normalize.Line が全角スラッシュ
 				// 「／」を半角へ畳むため、この 1 パターンで両表記に対応する。
 				// validBankAccount は区切り文字を含む生のマッチ文字列に対して
@@ -2728,7 +2728,7 @@ func Builtin() []Rule {
 				{Re: regexp.MustCompile(
 					birthdateLabel + birthdateLabelSep +
 						`((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日?)`,
-				), Base: Medium, ValidateLine: rejectOccurrenceDateLabel},
+				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectHorseBirthdate)},
 				// 「年」「月」「日」の前後に空白の入った「生年月日   <西暦> 年 <月> 月 <日> 日」（PDF から取り出した
 				// 経歴書の表。2026-12-05 に公開文書 1,446 件の人手確認で実測した見逃し）。空白は 1 つ以上を要求し、
 				// 空白の無い形は上のパターンに任せる（同じ範囲を二重に報告しない）。
@@ -2784,7 +2784,7 @@ func Builtin() []Rule {
 				// 左側は ASCII 英字の連結も除外する。
 				{Re: regexp.MustCompile(`(?:^|[^0-9A-Za-z])(\d{8})(?:[^0-9]|$)`), Base: Medium, RequireContext: true,
 					// rejectDecimalFraction: 統計 CSV の「18.<8 桁>」のような小数部（2026-11-25 に市のオープンデータで実測）。
-					ValidateLine: allValidateLine(rejectLetterLedCodePart, rejectDecimalFraction)},
+					ValidateLine: allValidateLine(rejectLetterLedCodePart, rejectDecimalFraction, rejectHealthBudgetItemRow)},
 				// 空白区切り8桁（4+4）。8桁連結時と同じ RequireContext・窓
 				// （ルール既定の 40 ルーン）を使う。validHealthInsurance は区切り
 				// 文字を含む生のマッチ文字列に対して AllSame を判定するため、
@@ -3129,6 +3129,10 @@ func Builtin() []Rule {
 				// （name_autoimprove_20261210.go。2026-12-10 に公開文書 2,804 件の人手確認で実測した見逃し）。
 				{Re: personNameKunOccupationPrefixRe, Base: Medium, Validate: validKunInBodyName},
 				{Re: personNameTempleHeadColonRe, Base: Medium, Validate: validTempleHeadName},
+				// 会議録の「○<かなの姓><漢字の名>君」と、議員の「衆議院議員 <漢字の姓><かなの名>」
+				// （name_autoimprove_20261211.go。2026-12-11 に公開文書 1,735 件の人手確認で実測した見逃し）。
+				{Re: personNameKunKanaSurnameRe, Base: Medium, Validate: validKunKanaSurnameName},
+				{Re: personNameLegislatorKanaGivenRe, Base: Medium, Validate: validLegislatorKanaGivenName},
 				// 会議録の出席者表の議席番号 + 姓名（2026-10-30 12:00 に実測した見逃し）。
 				{Re: personNameSeatNumberRe, Base: Medium, Validate: validSpacedSurnameGiven},
 				// 代表権のある役職名 + 空白/「である」/括弧 + 氏名（行政処分の公表文書の本文）。
