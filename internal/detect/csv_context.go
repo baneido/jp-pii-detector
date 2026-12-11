@@ -155,21 +155,35 @@ func csvUnterminatedRecordEnd(lines []string, start int) (next int, closed bool)
 }
 
 // looksLikeCSVHeader は 1 行目がヘッダ行らしいかのヒューリスティック。
-// フィールド数が 2 以上で、かつどのフィールドも空でも数値主体でもないこと。
+// フィールド数が 2 以上で、数値主体のフィールドが無く、空のフィールドが無いか少ないこと。
 // 成立しない場合は「ヘッダ無し CSV」とみなし、列コンテキストを一切付与しない
 // （安全側 = 現状維持）。
+//
+// 空のフィールドは、空でないフィールドが csvHeaderMinNamedWithBlanks 個以上あり、空の数がその半分以下のときだけ
+// 許す。2026-12-11 に県の指定事業所の一覧（オープンデータ CSV）で実測した見逃し: 見出しが
+// 「指定番号,,介護事業所コード,…,郵便番号,住所,電話番号,…」のように空のセルを 1〜2 個含むと、見出し行が
+// データ行とみなされ、ファイル全体（4,300 行）で「郵便番号」の列の文脈が働いていなかった。
 func looksLikeCSVHeader(line string, fields []csvField) bool {
 	if len(fields) < 2 {
 		return false
 	}
+	blank, named := 0, 0
 	for _, f := range fields {
 		text := strings.TrimSpace(line[f.start:f.end])
-		if text == "" || isNumericMajorityText(stripOrdinalPrefix(text)) {
+		if text == "" {
+			blank++
+			continue
+		}
+		if isNumericMajorityText(stripOrdinalPrefix(text)) {
 			return false
 		}
+		named++
 	}
-	return true
+	return blank == 0 || (named >= csvHeaderMinNamedWithBlanks && blank*2 <= named)
 }
+
+// csvHeaderMinNamedWithBlanks は、空のセルを含む 1 行目を見出しとみなすのに必要な、空でないセルの数。
+const csvHeaderMinNamedWithBlanks = 4
 
 // stripOrdinalPrefix は「01会計」「02款」「08予算額」のように、列見出しの先頭に付いた 1〜2 桁の通し番号を
 // 外す（2026-11-25 に市の予算書のオープンデータ CSV で実測。「02款」は数字が半数以上なので、見出し行が
@@ -215,6 +229,9 @@ var csvNegativeContextWordsJP = []string{
 	// 「介護保険事業所番号」の列は事業所の識別子で、個人の被保険者番号ではない（2026-11-17 に市の
 	// オープンデータ CSV で、列見出しの「介護保険」を文脈に jp-kaigo-insurance が 92 件誤検出されたのを実測）。
 	"事業所番号", "事業者番号", "指定番号",
+	// 「指定介護事業所コード」の列も事業所の識別子（2026-12-11 に県の指定事業所の一覧のオープンデータ CSV で、
+	// 同じ行の事業所の名前「<地名>介護保険事務所」を文脈に jp-kaigo-insurance が誤検出されたのを実測）。
+	"事業所コード", "事業者コード",
 	// 統計表の CSV の「時間軸コード」「地域コード」（年度・地域を表す 10 桁・5 桁のコード）と「数値」の列は
 	// 統計の値で、個人の番号ではない（2026-11-23 に府のオープンデータ CSV で、同じ行の項目名「要介護認定者数」
 	// 「被保険者保険給付総額」「公的年金」を文脈に jp-kaigo-insurance・jp-health-insurance・jp-pension-number が

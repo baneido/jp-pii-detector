@@ -250,6 +250,11 @@ func ValidSectionName(v string) bool {
 			return false
 		}
 	}
+	// 「増減額 増減率」のように 2 語とも金額・割合の項目名（3 字以上で「額」「率」で終わる）の並びは、表の見出しで
+	// 氏名ではない（2026-12-11 に公開文書 1,735 件の人手確認で、決算の表の見出しを拾っていた偽陽性を実測）。
+	if f := strings.Fields(v); len(f) == 2 && isMeasureColumnWord(f[0]) && isMeasureColumnWord(f[1]) {
+		return false
+	}
 	// 「<学部・部署> <職名>」（「法学部 助教」）は所属と職名の並びで、氏名ではない。「助教」は名の辞書
 	// （SudachiDict 由来）にもあるため、片側の辞書一致で通っていた（2026-12-01 に公開文書 2,118 件の人手確認で、
 	// 大学の研究者紹介の「研究者情報」見出しの次の行で実測した偽陽性）。2 語目が職名そのものなら棄却する。
@@ -335,4 +340,9 @@ func ValidCrossLineYuchoPair(symbol, number string) bool {
 		return false
 	}
 	return !checksum.AllSame(symbol) && !checksum.AllSame(number) && checksum.YuchoAccount(symbol, number)
+}
+
+// isMeasureColumnWord は 3 字以上で「額」「率」で終わる語（増減額・増減率・執行率・予算額）かを返す。
+func isMeasureColumnWord(w string) bool {
+	return utf8.RuneCountInString(w) >= 3 && (strings.HasSuffix(w, "額") || strings.HasSuffix(w, "率"))
 }
