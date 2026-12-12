@@ -36,7 +36,7 @@ func TestTitleThenTextCoopHeadTenure(t *testing.T) {
 		// 「代表 <姓> <名>（<よみ>）」
 		{"・架空サロン 代表　田中 美咲（たなかみさき） 氏が開発。\n", "田中 美咲"}, // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		// 会議録の発言者ラベルの、姓の辞書に無い 1 字の姓 + かな入りの名
-		{"○円より子君　委員長、よろしいですか。\n", "円より子"}, // jp-pii-detector:ignore（合成ケース。姓の辞書に無い 1 字 + 定番の名）
+		{"○凪より子君　委員長、よろしいですか。\n", "凪より子"}, // jp-pii-detector:ignore（合成ケース。姓の辞書に無い 1 字 + 定番の名）
 	}
 	for _, tt := range tests {
 		if got := ruleMatches(d, "f.txt", tt.text, "person-name"); !reflect.DeepEqual(got, []string{tt.want}) {
@@ -76,5 +76,17 @@ func TestDeceasedPrefixedName(t *testing.T) {
 	// 「事故」の「故」は対象外（従来どおり拾う）。
 	if got := ruleMatches(d, "f.txt", "事故 山田 太郎様 ご連絡先\n", "person-name"); !reflect.DeepEqual(got, []string{"山田 太郎"}) { // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		t.Errorf("accident: got %q", got)
+	}
+}
+
+// TestHonorificPronounNotName は、高再現率モードの敬称のルールが二人称の代名詞（貴女様・貴方様）を氏名として
+// 報告しないことを確認する（個人サイトの「貴女様と触れ合って」で person-name-high-recall の偽陽性として実測。
+// 代名詞は個人を識別する情報ではない）。
+func TestHonorificPronounNotName(t *testing.T) {
+	d := newDetector(t, "[rules]\nhigh_recall = true\n")
+	for _, text := range []string{"　貴女様と触れ合って\n", "貴方様のご来店をお待ちしております\n", "貴殿様\n"} {
+		if got := ruleMatches(d, "f.txt", text, "person-name"); len(got) != 0 {
+			t.Errorf("%q: got %q, want none", text, got)
+		}
 	}
 }
