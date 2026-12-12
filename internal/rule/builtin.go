@@ -3133,6 +3133,14 @@ func Builtin() []Rule {
 				// （name_autoimprove_20261211.go。2026-12-11 に公開文書 1,735 件の人手確認で実測した見逃し）。
 				{Re: personNameKunKanaSurnameRe, Base: Medium, Validate: validKunKanaSurnameName},
 				{Re: personNameLegislatorKanaGivenRe, Base: Medium, Validate: validLegislatorKanaGivenName},
+				// 「<職名> <氏名> <本文>」、「代表理事組合長 <姓> <名>」、「代表 <姓> <名>（<よみ>）」、歴代の一覧の
+				// 「<姓> <名>（<年月日>〜」、会議録の「○<辞書に無い姓><かなの名>君」
+				// （name_autoimprove_20261212.go。2026-12-12 に公開文書 1,812 件の人手確認で実測した見逃し）。
+				{Re: personNameTitleThenTextRe, Base: Medium, Validate: validPersonNameFullSplit},
+				{Re: personNameCoopHeadRe, Base: Medium, Validate: validCoopHeadName},
+				{Re: personNameRepReadingRe, Base: Medium, Validate: validSpacedSurnameGiven},
+				{Re: personNameTenureListRe, Base: Medium, Validate: validTenureListName},
+				{Re: personNameSpeakerRareSurnameKanaRe, Base: Medium, Validate: validSpeakerRareSurnameKanaName},
 				// 会議録の出席者表の議席番号 + 姓名（2026-10-30 12:00 に実測した見逃し）。
 				{Re: personNameSeatNumberRe, Base: Medium, Validate: validSpacedSurnameGiven},
 				// 代表権のある役職名 + 空白/「である」/括弧 + 氏名（行政処分の公表文書の本文）。

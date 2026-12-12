@@ -1260,7 +1260,7 @@ func (d *Detector) pseudonymName(f Finding, lines []string) bool {
 		return false
 	}
 	ln, start, end := string(rs), len(string(rs[:f.start])), len(string(rs[:f.end]))
-	return rule.PseudonymMarked(ln, start, end) || rule.MournedAfter(ln, start, end)
+	return rule.PseudonymMarked(ln, start, end) || rule.MournedAfter(ln, start, end) || rule.DeceasedPrefixed(ln, start, end)
 }
 
 // repeatedNameMentions は、同じファイルで medium 以上の氏名として検出した「<姓> <名>」（空白を

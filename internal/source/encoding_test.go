@@ -898,3 +898,38 @@ func TestScanPathsDecodesPercentEncoding(t *testing.T) {
 		t.Errorf("findings = %+v, want jp-address の検出を含む", findings)
 	}
 }
+
+// TestDecodeLegacyJapaneseShiftJISWithGaiji は、外字（Windows のユーザー定義文字）をわずかに含む Shift_JIS の
+// テキストを復号することを確認する。2026-12-12 に公開文書 1,812 件の確認で実測: 団体の名簿のオープンデータ CSV に
+// 人名の外字が 1 文字だけあり、ファイル全体が復号されず、住所の列と氏名を全モードで見逃していた。
+// 値はすべて架空（合成）で、収集した文書の内容は使わない。
+func TestDecodeLegacyJapaneseShiftJISWithGaiji(t *testing.T) {
+	row := "架空協会,会長　架空　太郎,架空町,架空１２３４,,窓口のご案内はこちらの一覧をご覧ください\r\n"
+	head := "名称１,名称２,市町村名,住所１,住所２,備考\r\n"
+	body := head + strings.Repeat(row, 8)
+	data := encodeLegacy(t, japanese.ShiftJIS, body)
+	gaiji := []byte{0xf1, 0x64} // ユーザー定義文字の領域（Unicode に対応が無い）
+	withGaiji := append(append(append([]byte{}, data...), gaiji...), encodeLegacy(t, japanese.ShiftJIS, "田　次郎\r\n")...)
+
+	got, ok := decodeLegacyJapanese(withGaiji)
+	if !ok {
+		t.Fatal("外字 1 文字を含む Shift_JIS が復号されない")
+	}
+	if want := body + "〓田　次郎\r\n"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+
+	// 外字が多い（置換文字が全体の 1/200 を超える）入力は、従来どおり復号しない。
+	many := append([]byte{}, encodeLegacy(t, japanese.ShiftJIS, "架空の一覧\r\n")...)
+	for i := 0; i < 4; i++ {
+		many = append(many, gaiji...)
+	}
+	if _, ok := decodeLegacyJapanese(many); ok {
+		t.Error("外字だらけの入力を復号した")
+	}
+	// 日本語の文字がほとんど無いバイト列（バイナリ）は復号しない。
+	bin := append([]byte(strings.Repeat("AB\n", 400)), gaiji...)
+	if _, ok := decodeLegacyJapanese(bin); ok {
+		t.Error("日本語の無いバイト列を復号した")
+	}
+}

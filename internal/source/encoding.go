@@ -229,8 +229,41 @@ func decodeShiftJISOrEUCJP(data []byte) (string, bool) {
 	case eucOK:
 		return eucText, true
 	default:
+		return decodeShiftJISWithGaiji(data)
+	}
+}
+
+// 外字を含む Shift_JIS を受け入れるときの上限。置換文字（U+FFFD）は全体の 1/200 以下で、
+// 日本語の文字がその 100 倍以上あること。
+const (
+	gaijiMaxRatio      = 200
+	gaijiJapanesePerFF = 100
+)
+
+// decodeShiftJISWithGaiji は、外字（Windows のユーザー定義文字 0xF040〜0xF9FC など、Unicode に対応の無い
+// 2 バイト文字）をわずかに含む Shift_JIS のテキストを復号する。厳密な復号（置換文字が 1 つも無いこと）が
+// Shift_JIS・EUC-JP のどちらでも通らなかったときだけ呼ばれる。
+//
+// 2026-12-12 に公開文書 1,812 件の確認で実測: 団体の名簿のオープンデータ CSV（Shift_JIS、約 7,000 字）に
+// 人名の外字が 1 文字だけあり、ファイル全体が復号されずにバイト列のまま走査されていた。見出しも値も
+// 文字化けした状態なので列の文脈が働かず、住所の列（約 200 行）と氏名を全モードで見逃していた。
+//
+// 置換文字が全体の 1/200 以下で、日本語の文字が置換文字の 100 倍以上あるときだけ受け入れ、置換文字は
+// 「〓」（げた）に置き換える（1 文字が 1 文字のまま）。zip など任意のバイナリは置換文字が多いので通らない。
+func decodeShiftJISWithGaiji(data []byte) (string, bool) {
+	decoded, err := japanese.ShiftJIS.NewDecoder().Bytes(data)
+	if err != nil {
 		return "", false
 	}
+	text := string(decoded)
+	bad := strings.Count(text, string(utf8.RuneError))
+	if bad == 0 {
+		return "", false // 厳密な復号で通るはずの入力。ここには来ない
+	}
+	if bad*gaijiMaxRatio > utf8.RuneCountInString(text) || countJapaneseRunes(text) < bad*gaijiJapanesePerFF {
+		return "", false
+	}
+	return strings.ReplaceAll(text, string(utf8.RuneError), "〓"), true
 }
 
 // tryLegacyDecode は enc でのデコードが、エラーが無く置換文字（U+FFFD）も
