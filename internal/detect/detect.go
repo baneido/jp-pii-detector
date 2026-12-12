@@ -412,6 +412,7 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 		candidates = append(candidates, d.scanAdjacentLines(file, i+1, lines[i], j+1, lines[j], &states[i], &states[j], lineContexts[i], lineContexts[j])...)
 	}
 	candidates = append(candidates, d.scanTabSeparatedNames(file, lines, lineContexts, candidates)...)
+	candidates = append(candidates, d.scanRomajiNameLines(file, lines, candidates)...)
 	candidates = append(candidates, d.scanCrossLineYuchoPairs(file, lines)...)
 	// 名簿ファイル判定は crossLineName（高再現率）とは独立した opt-in のため、
 	// nil ガードの外側で呼ぶ。

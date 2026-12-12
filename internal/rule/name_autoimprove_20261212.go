@@ -92,3 +92,15 @@ func DeceasedPrefixed(line string, start, end int) bool {
 	lineStart, _ := physicalLineBounds(line, start, end)
 	return deceasedPrefixRe.MatchString(line[lineStart:start])
 }
+
+// RomajiNameLineRe は職員・研究者の一覧の「<姓> <名>YAMADA Taro」「<姓> <名> Taro Yamada」のように、行が
+// 空白区切りの氏名とそのローマ字表記 2 語だけからなる形（正規化済みの行に当てる）。ラベルも職名も無く、
+// 氏名のルールの事前フィルタの語も行に無いので、行単位のパターンではなく internal/detect の
+// scanRomajiNameLines が当てる。括弧つきの「<姓> <名>（Taro Yamada）」は従来から拾える。
+var RomajiNameLineRe = regexp.MustCompile(
+	`^[ ]*([` + kanji + `]{1,4}[ ][` + kanji + `]{1,3})[ ]?[A-Z][A-Za-z]{1,15}[ ,]{1,2}[A-Z][A-Za-z]{1,15}[ ]*$`,
+)
+
+// ValidRomajiLineName は RomajiNameLineRe の値を確かめる。姓が姓の辞書にあり、名は名の辞書にあるか、
+// 一般語でも姓でもない 2〜3 字であること（「<姓と同じ形の地名> 支店 Yamaguchi Branch」を除く）。
+func ValidRomajiLineName(v string) bool { return validTenureListName(v) }

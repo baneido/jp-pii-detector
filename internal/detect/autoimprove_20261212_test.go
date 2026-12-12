@@ -35,6 +35,9 @@ func TestTitleThenTextCoopHeadTenure(t *testing.T) {
 		{"組合長 高橋健太\n", "高橋健太"},       // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		// 「代表 <姓> <名>（<よみ>）」
 		{"・架空サロン 代表　田中 美咲（たなかみさき） 氏が開発。\n", "田中 美咲"}, // jp-pii-detector:ignore（合成ケース。架空の氏名）
+		// 行全体が氏名とローマ字表記（職員・研究者の一覧）
+		{"山田 太郎YAMADA Taro\n", "山田 太郎"},  // jp-pii-detector:ignore（合成ケース。架空の氏名）
+		{"佐藤　花子　Hanako Sato\n", "佐藤　花子"}, // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		// 会議録の発言者ラベルの、姓の辞書に無い 1 字の姓 + かな入りの名
 		{"○凪より子君　委員長、よろしいですか。\n", "凪より子"}, // jp-pii-detector:ignore（合成ケース。姓の辞書に無い 1 字 + 定番の名）
 	}
@@ -52,6 +55,9 @@ func TestTitleThenTextCoopHeadTenure(t *testing.T) {
 		"教授　総務企画　について\n",                 // 氏名でない
 		"組合長 挨拶\n",                       // 一般語
 		"代表 電話 番号（だいひょうでんわ）\n",           // 姓でない
+		"山口 支店 Yamaguchi Branch\n",       // 姓と同じ形の地名 + 一般語
+		"東京 大阪 Tokyo Osaka\n",            // 地名
+		"山田 太郎 YAMADA Taro の発表\n",        // 行全体でない
 		"○諸君　静粛に\n",                      // 氏名でない
 		"○議長より君　委員長。\n",                  // 職名
 		"山口 支部（1987年5月28日〜1990年4月26日）\n", // 姓と同じ形の地名 + 一般語
