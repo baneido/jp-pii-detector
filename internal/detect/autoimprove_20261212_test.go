@@ -15,7 +15,7 @@ import (
 // 走査全体が異常終了していた（公開文書 1,812 件のうち 1 件で実測。pre-commit や CI では走査が丸ごと失敗する）。
 func TestCrossLineNegativeContextInvalidUTF8(t *testing.T) {
 	d := newDetector(t, "")
-	// Shift_JIS の「架空協同組合,北<外字>地域振興局内,0120-000-000」のバイト列（UTF-8 として不正。値は架空）。
+	// Shift_JIS の「架空協同組合,北<外字>地域振興局内,<架空のフリーダイヤルの番号>」のバイト列（UTF-8 として不正。値は架空）。
 	content := "\x89\xcb\x8b\xf3\x8b\xa6\x93\xaf\x91\x67\x8d\x87\x2c\x96\x6b\xf1\x64\x92\x6e\x88\xe6\x90\x55\x8b\xbb\x8b\xc7\x93\xe0\x2c\x30\x31\x32\x30\x2d\x30\x30\x30\x2d\x30\x30\x30\n" // jp-pii-detector:ignore（合成ケース。架空の番号）
 	for _, name := range []string{"meibo.csv", "meibo.txt"} {
 		_ = d.ScanContent(name, content) // panic しないこと
