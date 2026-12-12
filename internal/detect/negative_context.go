@@ -43,8 +43,11 @@ func (d *Detector) hasCrossLineNegativeContext(f Finding, lines []string, lineCo
 	if f.start > len(currRunes) || f.end > len(currRunes) {
 		return false
 	}
-	byteStart := len(string(currRunes[:f.start]))
-	byteEnd := len(string(currRunes[:f.end]))
+	// ルーン位置からバイト位置へは、行のバイト列をそのまま数える。string(currRunes[:n]) の長さで数えると、
+	// 行に不正な UTF-8 のバイトがあるとき（復号できなかった Shift_JIS のファイルなど）、不正な 1 バイトが
+	// 置換文字（3 バイト）に膨らんで行の長さを超え、下の切り出しで panic していた（2026-12-12 に実測）。
+	byteStart := runeByteOffset(curr, f.start)
+	byteEnd := runeByteOffset(curr, f.end)
 
 	// 同一文に（負文脈語を伴わない）このルール自身の正ラベルが明示されている
 	// 場合は、隣接行にある一般的な負文脈語（金額単位・件数等）で誤って棄却
@@ -69,6 +72,19 @@ func (d *Detector) hasCrossLineNegativeContext(f Finding, lines []string, lineCo
 	combined = strings.ReplaceAll(combined, "\n", " ")
 	var runes []rune
 	return d.hasNegativeContextNear(combined, offset+byteStart, offset+byteEnd, negativeContextWindowRunes, &runes, negCtx, posCtx, f.negativeContextMode)
+}
+
+// runeByteOffset は s の先頭から n ルーン目のバイト位置を返す（不正な UTF-8 の 1 バイトは 1 ルーンと数える。
+// []rune(s) と同じ数え方）。n が s のルーン数以上なら len(s)。
+func runeByteOffset(s string, n int) int {
+	i := 0
+	for off := range s {
+		if i == n {
+			return off
+		}
+		i++
+	}
+	return len(s)
 }
 
 // statementHasCleanPositiveLabel は st がこのルール自身の Context キーワードに

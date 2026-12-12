@@ -412,6 +412,7 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 		candidates = append(candidates, d.scanAdjacentLines(file, i+1, lines[i], j+1, lines[j], &states[i], &states[j], lineContexts[i], lineContexts[j])...)
 	}
 	candidates = append(candidates, d.scanTabSeparatedNames(file, lines, lineContexts, candidates)...)
+	candidates = append(candidates, d.scanRomajiNameLines(file, lines, candidates)...)
 	candidates = append(candidates, d.scanCrossLineYuchoPairs(file, lines)...)
 	// 名簿ファイル判定は crossLineName（高再現率）とは独立した opt-in のため、
 	// nil ガードの外側で呼ぶ。
@@ -1260,7 +1261,7 @@ func (d *Detector) pseudonymName(f Finding, lines []string) bool {
 		return false
 	}
 	ln, start, end := string(rs), len(string(rs[:f.start])), len(string(rs[:f.end]))
-	return rule.PseudonymMarked(ln, start, end) || rule.MournedAfter(ln, start, end)
+	return rule.PseudonymMarked(ln, start, end) || rule.MournedAfter(ln, start, end) || rule.DeceasedPrefixed(ln, start, end)
 }
 
 // repeatedNameMentions は、同じファイルで medium 以上の氏名として検出した「<姓> <名>」（空白を
