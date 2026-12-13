@@ -80,7 +80,8 @@ func validSpeakerRareSurnameKanaName(v string) bool {
 }
 
 // deceasedPrefixRe は氏名の直前の「故」「故 」。前がかな・漢字でないこと（「事故 <氏名>」を除く）。
-var deceasedPrefixRe = regexp.MustCompile(`(?:^|[^` + kanji + hiragana + katakana + `])故[ ]?$`)
+// 2026-12-13 に会議録の「先日亡くなった<氏名>環境大臣は」で実測し、直前の「亡くなった」「逝去された」なども加えた。
+var deceasedPrefixRe = regexp.MustCompile(`(?:(?:^|[^` + kanji + hiragana + katakana + `])故|亡くなった|亡くなられた|逝去された|逝去した|急逝された|急逝した|他界された|他界した)[ ]?$`)
 
 // DeceasedPrefixed は line[start:end] の氏名の直前に「故」が付いているかを返す。2026-12-12 に病院の
 // お知らせ「故 <姓> <名>様 ご略歴」で person-name-role-label の偽陽性として実測した。亡くなった人の氏名は、

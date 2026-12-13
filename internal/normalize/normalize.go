@@ -143,9 +143,17 @@ func mapRune(r rune) rune {
 		return ' '
 	case isRadical(r): // 部首文字 → 統合漢字（PDF 抽出由来）
 		return radicalFold[r-radicalStart]
+	case isColonVariant(r):
+		return ':'
 	}
 	return r
 }
+
+// isColonVariant は半角コロンへ正規化するコロンの異体（縦書き用の「︓」U+FE13、小字形の「﹕」U+FE55）かを返す。
+// PDF から取り出したプレスリリースで「代表取締役社長︓<氏名>」「本社︓<所在地>」のようにラベルの区切りが
+// 縦書き用のコロンになり、ラベルつきのパターンが全部外れていた（2026-12-13 に公開文書 3,412 件の人手確認で、
+// 企業のお知らせの代表者名の見逃しを実測した）。
+func isColonVariant(r rune) bool { return r == '\uFE13' || r == '\uFE55' }
 
 func isDigit(r rune) bool { return r >= '0' && r <= '9' }
 
@@ -198,7 +206,7 @@ func isConvTarget(r rune) bool {
 		return isPageBreak(r)
 	}
 	return (r >= '！' && r <= '～') || r == '　' || hyphens[r] || isSpaceLike(r) || isInvisible(r) ||
-		(r >= halfwidthKatakanaStart && r <= halfwidthKatakanaEnd) || isRadical(r)
+		(r >= halfwidthKatakanaStart && r <= halfwidthKatakanaEnd) || isRadical(r) || isColonVariant(r)
 }
 
 // needsConversion は s に変換対象が 1 つでも含まれるかを 1 パスで判定する
@@ -238,6 +246,7 @@ func needsConversion(s string) bool {
 //     結合文字 U+3099/U+309A のまま。1 ルーン = 1 ルーンを保つため合成しない）
 //   - 部首文字（康熙部首・部首補助の一部。PDF 抽出由来の「⽉」「⼤」「⻑」等）→
 //     対応する統合漢字
+//   - コロンの異体（縦書き用の「︓」・小字形の「﹕」）→ ':'
 func Line(s string) string {
 	// 変換対象を厳密に判定する。対象がなければ（純 ASCII でも、変換対象を
 	// 含まない通常の日本語文でも）割り当てなしで元文字列をそのまま返す。

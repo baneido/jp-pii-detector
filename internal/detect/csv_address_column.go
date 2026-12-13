@@ -33,7 +33,18 @@ func (d *Detector) scanCSVAddressColumns(file string, lines []string) []Finding 
 			municipalityCols = append(municipalityCols, i)
 		}
 	}
-	if len(cols) == 0 {
+	// 住所が「…_町字」「…_番地以下」の隣り合う列に分かれている表（自治体標準オープンデータセット）。
+	splitCols := map[int]bool{} // 番地以下の列（直前の列が町字）
+	for i := 1; i < len(headerFields); i++ {
+		prev, cur := headerFields[i-1], headerFields[i]
+		if rule.CSVTownColumnHeader(headerNorm[prev.start:prev.end]) && rule.CSVBanchiColumnHeader(headerNorm[cur.start:cur.end]) {
+			splitCols[i] = true
+		}
+	}
+	if len(municipalityCols) == 0 {
+		splitCols = nil
+	}
+	if len(cols) == 0 && len(splitCols) == 0 {
 		return nil
 	}
 	var out []Finding
@@ -46,6 +57,7 @@ func (d *Detector) scanCSVAddressColumns(file string, lines []string) []Finding 
 			// （2026-12-08 に施設一覧のオープンデータ CSV で実測。備考の列に改行のあるレコードの住所を
 			// 全モードで見逃していた）。続きの物理行は従来どおり見ない。
 			out = d.appendCSVAddressRow(out, file, li, lines[li], norm, fields, cols, municipalityCols)
+			out = d.appendCSVSplitAddressRow(out, file, li, lines[li], norm, fields, splitCols, municipalityCols)
 			next, closed := csvUnterminatedRecordEnd(lines, li)
 			if !closed {
 				break
@@ -54,6 +66,45 @@ func (d *Detector) scanCSVAddressColumns(file string, lines []string) []Finding 
 			continue
 		}
 		out = d.appendCSVAddressRow(out, file, li, lines[li], norm, fields, cols, municipalityCols)
+		out = d.appendCSVSplitAddressRow(out, file, li, lines[li], norm, fields, splitCols, municipalityCols)
+	}
+	return out
+}
+
+// appendCSVSplitAddressRow は、住所が「市区町村」「町字」「番地以下」の列に分かれた 1 レコードの、番地以下の列の値を
+// jp-address として報告する（2026-12-13 に公開文書 3,412 件の人手確認で実測。公共施設一覧のオープンデータ CSV の
+// 「…,所在地_都道府県,所在地_市区町村,所在地_町字,所在地_番地以下,…」で、住所がどの列にも 1 つの値として無く、
+// 全モードで見逃していた）。同じ行の市区町村の列 + 町字の列が実在の市区町村 + 実在の町字であること
+// （rule.ValidCSVSplitAddress）と、番地以下の列の値が番地の形であること（rule.CSVBanchiCellRe）を要求する。
+// 報告する範囲は番地以下のセルだけ（列の区切りをまたがない。番地を伏せれば所在地は特定できなくなる）。
+func (d *Detector) appendCSVSplitAddressRow(out []Finding, file string, li int, origLine, norm string, fields []csvField, splitCols map[int]bool, municipalityCols []int) []Finding {
+	if len(splitCols) == 0 || d.lineIgnored(origLine) {
+		return out
+	}
+	for fi, f := range fields {
+		if !splitCols[fi] || fi == 0 || f.start >= f.end {
+			continue
+		}
+		field := norm[f.start:f.end]
+		m := rule.CSVBanchiCellRe.FindStringSubmatchIndex(field)
+		if m == nil || m[2] < 0 {
+			continue
+		}
+		town := strings.TrimSpace(strings.Trim(norm[fields[fi-1].start:fields[fi-1].end], `" `))
+		for _, mi := range municipalityCols {
+			if mi >= len(fields) {
+				continue
+			}
+			municipality := strings.TrimSpace(strings.Trim(norm[fields[mi].start:fields[mi].end], `" `))
+			entity := field[m[2]:m[3]]
+			if !rule.ValidCSVSplitAddress(municipality, town) || d.allowlisted(entity) {
+				continue
+			}
+			if finding, ok := d.csvAddressEntityFinding(file, li+1, origLine, norm, f.start+m[2], entity); ok {
+				out = append(out, finding)
+				break
+			}
+		}
 	}
 	return out
 }
