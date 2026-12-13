@@ -253,3 +253,17 @@ func TestLineFoldsCJKRadicals(t *testing.T) {
 		}
 	}
 }
+
+// TestLineFoldsColonVariants は、縦書き用のコロン「︓」（U+FE13）と小字形のコロン「﹕」（U+FE55）が半角コロンに
+// なり、ルーン数が変わらないことを確認する（PDF から取り出したプレスリリースの「代表取締役社長︓<氏名>」で、
+// ラベルつきのパターンが外れていた。2026-12-13 に実測）。
+func TestLineFoldsColonVariants(t *testing.T) {
+	in := "本社︓東京都 代表﹕氏名"
+	got := Line(in)
+	if want := "本社:東京都 代表:氏名"; got != want {
+		t.Errorf("Line(%q) = %q, want %q", in, got, want)
+	}
+	if len([]rune(got)) != len([]rune(in)) {
+		t.Errorf("rune count changed: %d -> %d", len([]rune(in)), len([]rune(got)))
+	}
+}

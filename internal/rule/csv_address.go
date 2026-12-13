@@ -67,7 +67,9 @@ var csvMunicipalityHeaders = map[string]bool{
 
 // IsCSVMunicipalityHeader は CSV の見出し h が、行の市区町村名を持つ列かを返す。
 func IsCSVMunicipalityHeader(h string) bool {
-	return csvMunicipalityHeaders[strings.TrimSpace(strings.Trim(strings.TrimSpace(h), `"`))]
+	h = strings.TrimSpace(strings.Trim(strings.TrimSpace(h), `"`))
+	// 自治体標準オープンデータセットの「所在地_市区町村」（2026-12-13 に公共施設一覧の CSV で実測）。
+	return csvMunicipalityHeaders[h] || strings.HasSuffix(h, "_市区町村") || strings.HasSuffix(h, "_市区町村名")
 }
 
 // CSVTownAddressValueRe は、住所の列のセルの値が町名から始まる形（キャプチャ 1 が住所）。市区町村は同じ行の
