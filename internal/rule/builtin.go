@@ -1953,7 +1953,10 @@ var (
 		`(?i:birth\s?date|birthday|date[_ ]of[_ ]birth|dob))`
 	// birthdateLabelSep はラベルと値の区切り。ラベル直後に「(西暦)」等の注記が
 	// 挟まる表記を許容してから、既存の区切り（コロン/イコール）を許容する。
-	birthdateLabelSep = `(?:[(（][^)）]{1,10}[)）])?\s*[:=]?\s*`
+	// ラベルを閉じる括弧（「【生年月日】<日付>」「[生年月日] <日付>」「＜生年月日＞<日付>」）も区切りとして許す
+	// （2026-12-14 に公開文書 2,092 件の人手確認で、選手のプロフィールの「【生年月日】<西暦>年<月>月<日>日」を
+	// 全モードで見逃していたのを実測した）。
+	birthdateLabelSep = `[】\]>〉》］＞]?(?:[(（][^)）]{1,10}[)）])?\s*[:=]?\s*`
 )
 
 // phonePatternGroup は jp-phone-number のパターンを「そのパターンにマッチする
@@ -2790,7 +2793,8 @@ func Builtin() []Rule {
 				// 左側は ASCII 英字の連結も除外する。
 				{Re: regexp.MustCompile(`(?:^|[^0-9A-Za-z])(\d{8})(?:[^0-9]|$)`), Base: Medium, RequireContext: true,
 					// rejectDecimalFraction: 統計 CSV の「18.<8 桁>」のような小数部（2026-11-25 に市のオープンデータで実測）。
-					ValidateLine: allValidateLine(rejectLetterLedCodePart, rejectDecimalFraction, rejectHealthBudgetItemRow)},
+					// rejectInsuredCategoryOnlyRow: 事業概要の「第 1 号被保険者」（区分の語）だけが文脈の行（2026-12-14 に実測）。
+					ValidateLine: allValidateLine(rejectLetterLedCodePart, rejectDecimalFraction, rejectHealthBudgetItemRow, rejectInsuredCategoryOnlyRow)},
 				// 空白区切り8桁（4+4）。8桁連結時と同じ RequireContext・窓
 				// （ルール既定の 40 ルーン）を使う。validHealthInsurance は区切り
 				// 文字を含む生のマッチ文字列に対して AllSame を判定するため、
@@ -3157,6 +3161,14 @@ func Builtin() []Rule {
 				{Re: personNameCreditSuffixRe, Base: Medium, Validate: validCreditName},
 				{Re: personNameKanaGivenAffilTitleRe, Base: Medium, Validate: validKanaGivenAffilName},
 				{Re: personNameLabRe, Base: Medium, Validate: validCreditName},
+				// 委員名簿の「委員  <姓> <名>（<所属の略称>）」、歴代の大会の表の「実行委員長   <氏名>   <年>」、
+				// 沿革の「<氏名>、代表取締役社長に就任」、「<学部>3年 <姓><かなの名>さん」、出席者の行「<氏名>（<機関名>局長）」
+				// （name_autoimprove_20261214.go。2026-12-14 に公開文書 2,092 件の人手確認で実測した見逃し）。
+				{Re: personNameRoleSpacedAffilParenRe, Base: Medium, Validate: validRoleSpacedAffilParenName},
+				{Re: personNameEventRoleGapRe, Base: Medium, Validate: validEventRoleGapName},
+				{Re: personNameCommaAppointRe, Base: Medium, Validate: validCreditName},
+				{Re: personNameSchoolYearKanaGivenRe, Base: Medium, Validate: validKanaGivenAffilName},
+				{Re: personNameLineParenPostRe, Base: Medium, Validate: validAffiliationParenName},
 				// 会議録の出席者表の議席番号 + 姓名（2026-10-30 12:00 に実測した見逃し）。
 				{Re: personNameSeatNumberRe, Base: Medium, Validate: validSpacedSurnameGiven},
 				// 代表権のある役職名 + 空白/「である」/括弧 + 氏名（行政処分の公表文書の本文）。

@@ -413,6 +413,7 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	}
 	candidates = append(candidates, d.scanTabSeparatedNames(file, lines, lineContexts, candidates)...)
 	candidates = append(candidates, d.scanRomajiNameLines(file, lines, candidates)...)
+	candidates = append(candidates, d.scanTabRowTitledNames(file, lines, candidates)...)
 	candidates = append(candidates, d.scanCrossLineYuchoPairs(file, lines)...)
 	// 名簿ファイル判定は crossLineName（高再現率）とは独立した opt-in のため、
 	// nil ガードの外側で呼ぶ。
@@ -422,6 +423,8 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	if sourceKindForPath(file) == sourceKindCSV {
 		// 既定モードの「法人名」「営業者氏名」列の個人事業者の氏名（csv_operator_name.go）。
 		candidates = append(candidates, d.scanCSVOperatorNameColumns(file, lines, candidates)...)
+		// 既定モードの、見出しが氏名のラベルでない列（「備考」・見出しなし）に並ぶ個人の氏名（autoimprove_20261214.go）。
+		candidates = append(candidates, d.scanCSVNameMajorityColumns(file, lines, candidates)...)
 		// 既定モードの「住所」「所在地」列の都道府県なし・番地が数字だけの住所（csv_address_column.go）。
 		candidates = append(candidates, d.scanCSVAddressColumns(file, lines)...)
 	}
@@ -1261,7 +1264,7 @@ func (d *Detector) pseudonymName(f Finding, lines []string) bool {
 		return false
 	}
 	ln, start, end := string(rs), len(string(rs[:f.start])), len(string(rs[:f.end]))
-	return rule.PseudonymMarked(ln, start, end) || rule.MournedAfter(ln, start, end) || rule.DeceasedPrefixed(ln, start, end)
+	return rule.PseudonymMarked(ln, start, end) || rule.MournedAfter(ln, start, end) || rule.DeceasedPrefixed(ln, start, end) || rule.LifespanAfter(ln, start, end)
 }
 
 // repeatedNameMentions は、同じファイルで medium 以上の氏名として検出した「<姓> <名>」（空白を
