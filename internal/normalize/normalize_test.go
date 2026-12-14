@@ -267,3 +267,27 @@ func TestLineFoldsColonVariants(t *testing.T) {
 		t.Errorf("rune count changed: %d -> %d", len([]rune(in)), len([]rune(got)))
 	}
 }
+
+// TestLineFoldsCompatIdeographs は、CJK 互換漢字（「塚」U+FA10、「神」U+FA19 など）が対応する統合漢字になり、
+// ルーン数が変わらないことを確認する（古い文字コードから変換した Web ページの氏名で、姓名辞書に通らなかった。
+// 2026-12-14 に実測）。互換ブロックにあっても統合漢字として扱われる「﨑」（U+FA11）・「髙」（統合漢字）は変えない。
+func TestLineFoldsCompatIdeographs(t *testing.T) {
+	in := "飯塚 神田 山﨑 髙橋"
+	got := Line(in)
+	if want := "飯塚 神田 山﨑 髙橋"; got != want {
+		t.Errorf("Line(%q) = %q, want %q", in, got, want)
+	}
+	if len([]rune(got)) != len([]rune(in)) {
+		t.Errorf("rune count changed: %d -> %d", len([]rune(in)), len([]rune(got)))
+	}
+	// 写像のある互換漢字はすべて、ブロックの外の 1 文字になる。
+	for r := compatIdeographStart; r <= compatIdeographEnd; r++ {
+		if !isCompatIdeograph(r) {
+			continue
+		}
+		out := []rune(Line(string(r)))
+		if len(out) != 1 || (out[0] >= compatIdeographStart && out[0] <= compatIdeographEnd) {
+			t.Errorf("Line(%U) = %q: 統合漢字へ変換されていない", r, string(out))
+		}
+	}
+}

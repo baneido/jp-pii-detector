@@ -145,8 +145,19 @@ func mapRune(r rune) rune {
 		return radicalFold[r-radicalStart]
 	case isColonVariant(r):
 		return ':'
+	case isCompatIdeograph(r): // CJK 互換漢字 → 統合漢字
+		return compatIdeographFold[r-compatIdeographStart]
 	}
 	return r
+}
+
+// isCompatIdeograph は r が統合漢字へ写像する CJK 互換漢字（U+F900〜U+FAFF のうち写像のある字）かを返す。
+// 古い文字コードから変換した Web ページでは、氏名の「塚」「神」「福」などが見た目の同じ互換漢字
+// （U+FA10・U+FA19・U+FA1B）になっていることがある。姓名辞書・漢字の文字クラスは統合漢字で引くので、
+// 互換漢字を 1 字含むだけで氏名の検証に通らなかった（2026-12-14 に公開文書 2,092 件の人手確認で、対談の
+// 出席者の行の氏名の見逃しを実測した）。写像は Unicode の正規化（NFKC）と同じで、1 文字が 1 文字のまま。
+func isCompatIdeograph(r rune) bool {
+	return r >= compatIdeographStart && r <= compatIdeographEnd && compatIdeographFold[r-compatIdeographStart] != 0
 }
 
 // isColonVariant は半角コロンへ正規化するコロンの異体（縦書き用の「︓」U+FE13、小字形の「﹕」U+FE55）かを返す。
@@ -206,7 +217,7 @@ func isConvTarget(r rune) bool {
 		return isPageBreak(r)
 	}
 	return (r >= '！' && r <= '～') || r == '　' || hyphens[r] || isSpaceLike(r) || isInvisible(r) ||
-		(r >= halfwidthKatakanaStart && r <= halfwidthKatakanaEnd) || isRadical(r) || isColonVariant(r)
+		(r >= halfwidthKatakanaStart && r <= halfwidthKatakanaEnd) || isRadical(r) || isColonVariant(r) || isCompatIdeograph(r)
 }
 
 // needsConversion は s に変換対象が 1 つでも含まれるかを 1 パスで判定する
@@ -247,6 +258,7 @@ func needsConversion(s string) bool {
 //   - 部首文字（康熙部首・部首補助の一部。PDF 抽出由来の「⽉」「⼤」「⻑」等）→
 //     対応する統合漢字
 //   - コロンの異体（縦書き用の「︓」・小字形の「﹕」）→ ':'
+//   - CJK 互換漢字（U+F900〜U+FAFF。「塚」U+FA10 など）→ 対応する統合漢字
 func Line(s string) string {
 	// 変換対象を厳密に判定する。対象がなければ（純 ASCII でも、変換対象を
 	// 含まない通常の日本語文でも）割り当てなしで元文字列をそのまま返す。
