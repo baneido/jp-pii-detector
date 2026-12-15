@@ -414,6 +414,8 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	candidates = append(candidates, d.scanTabSeparatedNames(file, lines, lineContexts, candidates)...)
 	candidates = append(candidates, d.scanRomajiNameLines(file, lines, candidates)...)
 	candidates = append(candidates, d.scanTabRowTitledNames(file, lines, candidates)...)
+	// 謝辞の結び「<氏名>、<氏名>に、心から感謝」の直前に並ぶ氏名（autoimprove_20261215.go）。
+	candidates = append(candidates, d.scanThanksListNames(file, lines, candidates)...)
 	candidates = append(candidates, d.scanCrossLineYuchoPairs(file, lines)...)
 	// 名簿ファイル判定は crossLineName（高再現率）とは独立した opt-in のため、
 	// nil ガードの外側で呼ぶ。
@@ -450,6 +452,8 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 
 	// 隣接行の負コンテキスト（金額・数量・連番 ID 等）で抑制される候補は、
 	// cooccurrence_boost のアンカーにも昇格対象にも使わない。
+	// 生没年・逝去の行から亡くなった人と分かる氏名（autoimprove_20261215.go）。同じファイルの同じ氏名は報告しない。
+	deceasedNames := d.deceasedProfileNames(candidates, lines)
 	filtered := candidates[:0]
 	for _, f := range candidates {
 		if d.hasCrossLineNegativeContext(f, lines, lineContexts, f.Line-1) {
@@ -462,6 +466,17 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 		}
 		// 「<氏名>さん（仮名）」の仮名と「<氏名>さんを偲んで」の故人は報告しない（rule.PseudonymMarked・rule.MournedAfter）。
 		if d.pseudonymName(f, lines) {
+			d.recordDropped(f.RuleID, f.File, f.Line, f.Column, DropReasonValidateLineFailed, f.Confidence)
+			continue
+		}
+		if deceasedNames != nil && strings.HasPrefix(f.RuleID, "person-name") && deceasedNames[nameKey(f.Match)] {
+			d.recordDropped(f.RuleID, f.File, f.Line, f.Column, DropReasonValidateLineFailed, f.Confidence)
+			continue
+		}
+		// 馬の紹介（「生年月日／<日付>／性別／セン馬／毛色」）と、亡くなった日が並ぶ行（「<年月日>生まれ、<年月日>逝去」）の
+		// 生年月日は、生存する個人の情報ではない（rule.HorseProfileNear・rule.BirthDeathLine）。
+		if f.RuleID == "jp-birthdate" && f.Line >= 1 && f.Line <= len(lines) &&
+			(rule.HorseProfileNear(lines, f.Line-1) || rule.BirthDeathLine(normalize.Line(lines[f.Line-1]))) {
 			d.recordDropped(f.RuleID, f.File, f.Line, f.Column, DropReasonValidateLineFailed, f.Confidence)
 			continue
 		}
