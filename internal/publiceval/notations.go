@@ -2127,7 +2127,7 @@ func notationSpecs() []notationCase {
 	pos(asa, role, "代表取締役社長           （再任）   "+full(1, "    ")+"   COO （Chief Operating Officer）")
 	pos(asa, role, "取締役      （新任）    "+full(2, "   "))
 	neg(asa, "代表取締役社長           （再任）   未定    未定")
-	pos(asa, role, "取締役副社長        （再任）   "+n(3).sur+"    栄二郎   CFO")
+	pos(asa, role, "取締役副社長        （再任）   "+n(3).sur+"    凪彦   CFO")
 	neg(asa, "取締役      （新任）    "+n(4).sur+"   事務局")
 	neg(asa, "取締役      （新任）    東京   支店")
 	pos(asa, role, "ファウンダー・評議員"+full(3, " ")+"いちろう")

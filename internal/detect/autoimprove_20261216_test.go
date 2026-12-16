@@ -38,7 +38,7 @@ func TestCreditAndAppointNames20261216(t *testing.T) {
 		// 役員の異動の表の「<職名>   （再任）   <姓>    <名>   COO」
 		{"代表取締役社長           （再任）   山田    太郎   COO （Chief Operating Officer）\n", []string{"山田    太郎"}}, // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		{"取締役      （新任）    佐藤   花子\n", []string{"佐藤   花子"}},
-		{"取締役副社長        （再任）   鈴木    栄二郎   CFO\n", []string{"鈴木    栄二郎"}}, // jp-pii-detector:ignore（合成ケース。定番の姓 + 名の辞書に無い 3 字の名）                                           // jp-pii-detector:ignore（合成ケース。架空の氏名）
+		{"取締役副社長        （再任）   鈴木    凪彦   CFO\n", []string{"鈴木    凪彦"}}, // jp-pii-detector:ignore（合成ケース。定番の姓 + 名の辞書に無い名）                                           // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		// 「評議員<姓> <名><よみ>」
 		{"ファウンダー・評議員鈴木 一郎いちろう\n", []string{"鈴木 一郎"}}, // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		{"監事高橋 健一（架空会計事務所）\n", []string{"高橋 健一"}},    // jp-pii-detector:ignore（合成ケース。架空の氏名）
