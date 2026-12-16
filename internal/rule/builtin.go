@@ -2741,7 +2741,7 @@ func Builtin() []Rule {
 				{Re: regexp.MustCompile(
 					birthdateLabel + birthdateLabelSep +
 						`((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日?)`,
-				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectHorseBirthdate)},
+				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectHorseBirthdate, rejectKyonenAfterDate)},
 				// 「年」「月」「日」の前後に空白の入った「生年月日   <西暦> 年 <月> 月 <日> 日」（PDF から取り出した
 				// 経歴書の表。2026-12-05 に公開文書 1,446 件の人手確認で実測した見逃し）。空白は 1 つ以上を要求し、
 				// 空白の無い形は上のパターンに任せる（同じ範囲を二重に報告しない）。
@@ -2750,7 +2750,7 @@ func Builtin() []Rule {
 						`((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和)(?:元|\d{1,2}))(?:[ ]+年[ ]*|年[ ]+)\d{1,2}[ ]*月[ ]*\d{1,2}[ ]*日` +
 						`|(?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和)(?:元|\d{1,2}))年\d{1,2}(?:[ ]+月[ ]*|月[ ]+)\d{1,2}[ ]*日` +
 						`|(?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和)(?:元|\d{1,2}))年\d{1,2}月\d{1,2}[ ]+日)`,
-				), Base: Medium, ValidateLine: rejectOccurrenceDateLabel},
+				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectKyonenAfterDate)},
 				// ラベル直結・区切りなしの 8 桁連結（YYYYMMDD）。DB エクスポート等で
 				// 最頻出の表記。月日のレンジをパターン側で絞り込み、ラベルへの
 				// 直結を必須とすることで、処理日・有効期限など無関係な 8 桁列や、
@@ -2758,7 +2758,7 @@ func Builtin() []Rule {
 				{Re: regexp.MustCompile(
 					birthdateLabel + birthdateLabelSep +
 						`((?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))(?:[^0-9]|$)`,
-				), Base: Medium, ValidateLine: rejectOccurrenceDateLabel},
+				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectKyonenAfterDate)},
 				// 後置ラベル「生まれ」（値→ラベル順で前置ラベルが無いケース。
 				// 実測 FN「1985年1月2日生まれ」相当）。jp-pii-detector:ignore
 				// 上の区切りあり値パターン（第 1 パターン）の捕捉本体をそのまま
@@ -2766,20 +2766,20 @@ func Builtin() []Rule {
 				// 必須とする。区切りなし8桁の後置ラベル形は実測未確認のため対象外。
 				{Re: regexp.MustCompile(
 					`(?:^|[^0-9])((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日?)生まれ`,
-				), Base: Medium, ValidateLine: rejectBirthdateRangeOrExample},
+				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate)},
 				// 地の文で区切りが助詞「は」の形（「生年月日は1980年1月29日、」）。 jp-pii-detector:ignore
 				// 案内文の「生年月日は平成17年4月2日から」「〜以前の方」のような対象期間の
 				// 端も同じ形になるため、後置ラベルのパターンと同じ範囲・記入例の棄却を掛ける。
 				{Re: regexp.MustCompile(
 					birthdateLabel + `\s*は\s*` +
 						`((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日?)`,
-				), Base: Medium, ValidateLine: rejectBirthdateRangeOrExample},
+				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate)},
 				// 後置ラベル「生」（「泉 悠晴氏（昭和44年2月26日生、55歳）」の略記）。 jp-pii-detector:ignore
 				// 「日生命」「日生産」のような語の一部を拾わないよう、「生」の直後は
 				// 読点・括弧・空白・行末に限り、日付は「日」で終わる形だけを受ける。
 				{Re: regexp.MustCompile(
 					`(?:^|[^0-9])((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日)生(?:[、,)）\s]|$)`,
-				), Base: Medium, ValidateLine: rejectBirthdateRangeOrExample},
+				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate)},
 			},
 		},
 		{
@@ -3049,7 +3049,13 @@ func Builtin() []Rule {
 				// 2026-11-30 に足したパターン（name_chair_judge_context.go）の必須リテラル。
 				"会頭",
 				// 2026-12-15 に足したパターン（name_autoimprove_20261215.go）の必須リテラル。
-				"博士", "助手", "協力者", "インストラクター", "アシスタント", "作詞", "作曲", "編曲", "作画", "脚本", "演出", "設計", "指揮", "題字", "揮毫", "・元", "・前", "書記局長", "執行役員", "窓口", "問合せ先", "問い合わせ先", "補欠", "辞任", "質疑"},
+				"博士", "助手", "協力者", "インストラクター", "アシスタント", "作詞", "作曲", "編曲", "作画", "脚本", "演出", "設計", "指揮", "題字", "揮毫", "・元", "・前", "書記局長", "執行役員", "窓口", "問合せ先", "問い合わせ先", "補欠", "辞任", "質疑",
+				// 2026-12-16 に足したパターン（name_autoimprove_20261216.go）の必須リテラル。
+				"録音", "照明", "編集", "音楽", "美術", "衣装", "ナレー", "プロデューサー", "ディレクター", "予報士", "防災士", "弁護士", "税理士", "会計士", "書士",
+				"労務士", "弁理士", "建築士", "栄養士", "薬剤師", "看護師", "保健師", "助産師", "療法士", "アナウンサー", "ジャーナリスト", "カメラマン", "写真家",
+				"漫画家", "建築家", "作曲家", "ピアニスト", "デザイナー", "イラストレーター", "研究家", "評論家", "落語家", "学芸員", "代校長", "代園長", "代学長",
+				"代総長", "代院長", "代館長", "代所長", "代社長", "代理事長", "代委員長", "代支部長", "代部長", "代市長", "代町長", "代村長", "代表）", "代表)",
+				"再任", "新任", "重任", "留任", "昇任", "評議員", "監事", "顧問", "参与", "相談役"},
 			Validate: notPlaceholderName,
 			Patterns: []Pattern{
 				// 担当者・宛名・連絡先ラベル。敬称のような強い人物シグナルが無いため、
@@ -3189,6 +3195,16 @@ func Builtin() []Rule {
 				{Re: personNameKunResignRe, Base: Medium, Validate: validKunInBodyName},
 				{Re: personNameShikkoLineRe, Base: Medium, Validate: validTitledSpacedName},
 				{Re: personNameWindowColonParenRe, Base: Medium, Validate: validTitledSpacedName},
+				// 書誌の「（<氏名>著）」、スタッフ欄の「撮影監督：<氏名>」、「気象予報士の<氏名>への」、沿革の「三代校長 <姓> <名> 就任」
+				// 「第4代会長に、<氏名>が就任」、委員名簿の「、<氏名>（地域住民代表）」、役員の異動の表の「<職名>   （再任）   <姓>    <名>」、
+				// 「評議員<姓> <名>」（name_autoimprove_20261216.go。2026-12-16 に公開文書 3,372 件の人手確認で実測した見逃し）。
+				{Re: personNameGluedAuthorRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameStaffColonRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameQualNoNameRe, Base: Medium, Validate: validQualNoName},
+				{Re: personNameNthPostAppointRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameCommaParenRepRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameTitleStatusWideRe, Base: Medium, Validate: validStatusTableName},
+				{Re: personNameGluedRoleSpacedRe, Base: Medium, Validate: validTitledSpacedName},
 				// 会議録の出席者表の議席番号 + 姓名（2026-10-30 12:00 に実測した見逃し）。
 				{Re: personNameSeatNumberRe, Base: Medium, Validate: validSpacedSurnameGiven},
 				// 代表権のある役職名 + 空白/「である」/括弧 + 氏名（行政処分の公表文書の本文）。
@@ -3243,7 +3259,7 @@ func Builtin() []Rule {
 				// 様式の「担当者 <姓> <名>」（いずれも 2026-10-30 08:00 に実測した見逃し）。
 				// 氏名の直後の職名、職名に直結する氏名、出演者表記、学生名簿の行、受賞クレジット
 				// （2026-11-01 20:00 に実測した見逃し）。
-				{Re: personNamePostTitleRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: rejectPostTitleFragment},
+				{Re: personNamePostTitleRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: allValidateLine(rejectPostTitleFragment, rejectUniversityAssistantFragment)},
 				// 職名・敬称・就任が氏名に直結する本文の表記（name_title_context.go。2026-11-12 に実測した見逃し）。
 				{Re: personNameDotAffiliationTitleRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: rejectDotAffiliationFragment},
 				{Re: personNameAffiliationTitleRe, Base: Medium, Validate: validTitleContextName},
@@ -3268,7 +3284,7 @@ func Builtin() []Rule {
 				{Re: personNameSelfIntroRe, Base: Medium, Validate: validSelfIntroName},
 				{Re: personNameTitleNameLineEndRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: rejectChoTaniPrefix},
 				{Re: personNameTitleNameParticleRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: rejectChoTaniPrefix},
-				{Re: personNameCreditBracketRe, Base: Medium, Validate: validFullSplitOrSpacedSurnameGiven},
+				{Re: personNameCreditBracketRe, Base: Medium, Validate: validFullSplitOrSpacedSurnameGiven, ValidateLine: rejectNavBracketOrMunicipality},
 				{Re: personNameCreditLabelRe, Base: Medium, Validate: validFullSplitOrSpacedSurnameGiven},
 				{Re: personNameStudentRowRe, Base: Medium, Validate: validFullSplitOrSpacedSurnameGiven},
 				{Re: personNameCompanyCreditRe, Base: Medium, Validate: validFullSplitOrSpacedSurnameGiven},
