@@ -328,6 +328,8 @@ var (
 	// 同じ日に、PDF の「所在地   <市><区><町名>四丁目 <n> 番 <n> 号」「所在地  <市><町名> <n> 丁目 <n>-<n>」のように数字と「番」「号」
 	// 「丁目」の間に空白が入る所在地で、範囲が最初の数字で切れるのを実測し、数字の後ろの「 番 <n> 号」「 丁目 <n>-<n>」まで
 	// 範囲に含めた（数字の直後に空白がある形だけ。空白の無い「<n>丁目<n>番<n>号」は従来のパターンが拾う）。
+	// 2026-12-15 に「〒<郵便番号>　<県><市>松の里<数字> 法人番号…」のように、町名の途中にひらがなの「の」「が」がある
+	// 所在地（「<漢字>の<漢字>」「<漢字>が<漢字>」）の見逃しを実測し、町名の末尾側に「の」「が」+ 漢字 1〜4 字を許した。
 	// addressGunSpace は都道府県の直後の「<郡名>郡 」（郡と町村の間の空白 1 つ）。PDF・HTML から取り出した
 	// 所在地で「鹿児島県<郡> <町><町名><番地>」のように郡の後に空白が入る形がある（2026-12-05 に公開文書
 	// 1,446 件の人手確認で実測した見逃し）。郡は 1〜5 字の漢字に限り、空白の無い形は従来どおり
@@ -337,7 +339,7 @@ var (
 		`(?:〒\s*\d{3}-\d{4}|(?:住所|所在地|本社|本店)[ 　]*[:：]|(?:住所|所在地)[ 　]{2,})\s*(` +
 			`(?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)?` +
 			`[` + kanji + hiragana + katakana + `]{1,15}[市区町村]` +
-			`[` + kanji + katakana + `]{1,20}?[ 　]?\d{1,5}(?:[ 　]?番地|[ ]丁目[ ]?\d{1,4}(?:(?:-\d{1,4}){1,2}|[ ]?番地?(?:[ ]?\d{1,4}(?:[ ]?号)?)?)?|[ ]番[ ]?\d{1,4}(?:[ ]?号)?)?)(?:$|[\s(（,、])`,
+			`[` + kanji + katakana + `]{1,20}?(?:[のが][` + kanji + `]{1,4})?[ 　]?\d{1,5}(?:[ 　]?番地|[ ]丁目[ ]?\d{1,4}(?:(?:-\d{1,4}){1,2}|[ ]?番地?(?:[ ]?\d{1,4}(?:[ ]?号)?)?)?|[ ]番[ ]?\d{1,4}(?:[ ]?号)?)?)(?:$|[\s(（,、])`,
 	)
 	addressLabeledDashRe = regexp.MustCompile(
 		addressLabeledPrefix + `(` +
@@ -2476,6 +2478,8 @@ func Builtin() []Rule {
 				{Re: emailASCIIRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember, rejectGluedPhoneLocal)},
 				// 電話番号の直後に区切りなしで続くアドレス（email_international.go の emailGluedPhoneRe）。
 				{Re: emailGluedPhoneRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember)},
+				// 「E-Mail...<アドレス>」（点の並びのリーダーの直後のアドレス。name_autoimprove_20261215.go の emailDotLeaderRe）。
+				{Re: emailDotLeaderRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember)},
 				// 「<ローカル部>*<ドメイン>（*を@に置き換えてください）」（email_obfuscated.go）。
 				{Re: emailStarObfuscatedRe, Base: High, ValidateLine: allValidateLine(requireStarInstruction, rejectEmailFormExample)},
 				// 「<ローカル部>[at]<ドメイン>」「<ローカル部>（アットマーク）<ドメイン>」（email_obfuscated.go）。
@@ -3043,7 +3047,9 @@ func Builtin() []Rule {
 				// 2026-11-23 に足したパターン（name_selforg_context.go）の必須リテラル。
 				"監修", "執筆", "取材", "翻訳", "対談", "鼎談", "座談会", "トーク", "紹介", "スタッフ", "メンバー", "師長", "士長", "係長", "主幹",
 				// 2026-11-30 に足したパターン（name_chair_judge_context.go）の必須リテラル。
-				"会頭"},
+				"会頭",
+				// 2026-12-15 に足したパターン（name_autoimprove_20261215.go）の必須リテラル。
+				"博士", "助手", "協力者", "インストラクター", "アシスタント", "作詞", "作曲", "編曲", "作画", "脚本", "演出", "設計", "指揮", "題字", "揮毫", "・元", "・前", "書記局長", "執行役員", "窓口", "問合せ先", "問い合わせ先", "補欠", "辞任", "質疑"},
 			Validate: notPlaceholderName,
 			Patterns: []Pattern{
 				// 担当者・宛名・連絡先ラベル。敬称のような強い人物シグナルが無いため、
@@ -3169,6 +3175,20 @@ func Builtin() []Rule {
 				{Re: personNameCommaAppointRe, Base: Medium, Validate: validCreditName},
 				{Re: personNameSchoolYearKanaGivenRe, Base: Medium, Validate: validKanaGivenAffilName},
 				{Re: personNameLineParenPostRe, Base: Medium, Validate: validAffiliationParenName},
+				// 「<大学名> <氏名>博士」、「<氏名>先生をお迎えして」、「<氏名>・元参議院議員」、
+				// 謝辞の「助手<氏名>と」、「作曲は<氏名>氏」、行全体が「園長 <姓><辞書に無い名>」
+				// （name_autoimprove_20261215.go。2026-12-15 に公開文書 2,046 件の人手確認で実測した見逃し）。
+				{Re: personNameOrgThenHakaseRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameSenseiWelcomeRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameDotFormerPostRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameHelperPrefixRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameCreditWaRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameFacilityHeadLineRe, Base: Medium, Validate: validFacilityHeadLineName},
+				// 会議録の委員の異動「<氏名>君辞任、<氏名>君補欠」、役員一覧の行「執行役員 <姓> <名>」、「広報窓口:<姓> <名>（」
+				// （2026-12-15 にモデル同梱版だけが拾った検出の確認で実測した見逃し）。
+				{Re: personNameKunResignRe, Base: Medium, Validate: validKunInBodyName},
+				{Re: personNameShikkoLineRe, Base: Medium, Validate: validTitledSpacedName},
+				{Re: personNameWindowColonParenRe, Base: Medium, Validate: validTitledSpacedName},
 				// 会議録の出席者表の議席番号 + 姓名（2026-10-30 12:00 に実測した見逃し）。
 				{Re: personNameSeatNumberRe, Base: Medium, Validate: validSpacedSurnameGiven},
 				// 代表権のある役職名 + 空白/「である」/括弧 + 氏名（行政処分の公表文書の本文）。
