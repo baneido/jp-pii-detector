@@ -35,7 +35,9 @@ func IsCSVAddressHeader(h string) bool {
 	h = strings.TrimSpace(strings.Trim(strings.TrimSpace(h), `"`))
 	// 「設置場所」は危険物施設の一覧の住所の列（2026-12-09 に給油取扱所の一覧のオープンデータ CSV で実測。
 	// 「設置場所-1」の列の「<市><区><町名><番地>」を既定モードで見逃していた）。
-	if !strings.Contains(h, "住所") && !strings.Contains(h, "所在地") && !strings.Contains(h, "設置場所") {
+	// 「地番又は番地」はポスター掲示場の一覧の、町名と番地の列（2026-12-17 に選挙のポスター掲示場のオープンデータ CSV で実測。
+	// 市区町村は別の列にあり、「<町名>2-1」を全モードで見逃していた）。
+	if !strings.Contains(h, "住所") && !strings.Contains(h, "所在地") && !strings.Contains(h, "設置場所") && !strings.Contains(h, "地番") {
 		return false
 	}
 	for _, x := range csvAddressHeaderExcludes {
