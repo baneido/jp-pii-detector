@@ -130,6 +130,16 @@ func (d *Detector) appendCSVAddressRow(out []Finding, file string, li int, origL
 				break
 			}
 		}
+		// 住所が「所在地1」「所在地2」のように 2 つの住所の列に分かれ、直前の住所の列が「<県><市>」だけの値のとき
+		// （2026-12-17 に避難所一覧のオープンデータ CSV で実測した全モードの見逃し）。直前の列を市区町村として使う。
+		if fi > 0 && cols[fi-1] {
+			prev := strings.TrimSpace(strings.Trim(norm[fields[fi-1].start:fields[fi-1].end], `" `))
+			if rule.CSVBareMunicipalityCell(prev) {
+				if finding, ok := d.csvTownAddressFinding(file, li+1, origLine, norm, f, prev); ok {
+					out = append(out, finding)
+				}
+			}
+		}
 	}
 	return out
 }

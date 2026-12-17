@@ -469,6 +469,11 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 			d.recordDropped(f.RuleID, f.File, f.Line, f.Column, DropReasonValidateLineFailed, f.Confidence)
 			continue
 		}
+		// 「生年月日 / <年月日> / 没年月日 / <年月日>」の、亡くなった人の生年月日は報告しない（autoimprove_20261217.go）。
+		if birthdateBesideDeathLabel(f, lines) {
+			d.recordDropped(f.RuleID, f.File, f.Line, f.Column, DropReasonValidateLineFailed, f.Confidence)
+			continue
+		}
 		if deceasedNames != nil && strings.HasPrefix(f.RuleID, "person-name") && deceasedNames[nameKey(f.Match)] {
 			d.recordDropped(f.RuleID, f.File, f.Line, f.Column, DropReasonValidateLineFailed, f.Confidence)
 			continue

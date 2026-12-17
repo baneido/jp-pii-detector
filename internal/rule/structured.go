@@ -261,6 +261,10 @@ func ValidSectionName(v string) bool {
 	if f := strings.Fields(v); len(f) == 2 && isExactPersonTitleWord(f[1]) {
 		return false
 	}
+	// 「<建物名> 立柱式」のように 2 語目が式典・行事の名前のものは氏名ではない（name_autoimprove_20261217.go）。
+	if f := strings.Fields(v); len(f) == 2 && isCeremonyWord(f[1]) {
+		return false
+	}
 	return ValidCrossLineName(v) || validSpacedNameOneSideDict(v) || ValidUncommonSpacedName(v)
 }
 

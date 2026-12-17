@@ -290,7 +290,10 @@ var (
 // 非検出として固定しているため、この語彙差自体が既存動作の保護になる）。
 // 「〒<郵便番号>」の直後もラベルとして扱う（2026-11-27 に公開文書で「〒<郵便番号> <市><町名>1番1号」
 // のような都道府県を省いた所在地の見逃しを実測。郵便番号 + 実在の市区町村 + 番地の並びは住所以外にまず無い）。
-const addressLabeledPrefix = `(?:(?:住所|所在地|自宅|居住|address)\s*[:=]?\s*|〒\s*\d{3}-\d{4}\s*)`
+// 2026-12-17 に企業の会社概要の「東京事務所：<区><町名><番地><ビル名>」（都道府県を省いた拠点の所在地）の既定モードの
+// 見逃しを実測し、拠点のラベル（本社・本店・支社・支店・事務所・営業所・事業所）+ コロンを加えた。拠点のラベルは
+// 本文にも出るので、コロンを必須にする。
+const addressLabeledPrefix = `(?:(?:住所|所在地|自宅|居住|address)\s*[:=]?\s*|(?:本社|本店|支社|支店|事務所|営業所|事業所)[ ]?[:：][ ]?|〒\s*\d{3}-\d{4}\s*)`
 
 // jp-address 第 3 エントリが使う部分パターン。市区町村部分・番地部分の文字
 // クラス/ギャップは addressHighRecallMarkedRe / addressHighRecallDashRe の定義を
@@ -2371,7 +2374,7 @@ func Builtin() []Rule {
 			ID:                "jp-address",
 			Description:       "住所（都道府県〜番地）",
 			Prefilter:         PrefilterDigit,
-			PrefilterLiterals: []string{"住所", "所在地", "自宅", "居住", "address", "〒"},
+			PrefilterLiterals: []string{"住所", "所在地", "自宅", "居住", "address", "〒", "本社", "本店", "支社", "支店", "事務所", "営業所", "事業所"},
 			Context:           []string{"住所", "所在地", "自宅", "address", "居住"},
 			Validate:          addressLabeledMunicipalityValid,
 			Patterns: []Pattern{
@@ -2480,6 +2483,9 @@ func Builtin() []Rule {
 				{Re: emailGluedPhoneRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember)},
 				// 「E-Mail...<アドレス>」（点の並びのリーダーの直後のアドレス。name_autoimprove_20261215.go の emailDotLeaderRe）。
 				{Re: emailDotLeaderRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember)},
+				// 「Mail：<アドレス>TEL：<電話番号>」（アドレスの直後に区切りなしで次の項目のラベルが続く形。
+				// name_autoimprove_20261217.go の emailGluedLabelRe）。
+				{Re: emailGluedLabelRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectEmailFormExample, rejectIAMGroupMember)},
 				// 「<ローカル部>*<ドメイン>（*を@に置き換えてください）」（email_obfuscated.go）。
 				{Re: emailStarObfuscatedRe, Base: High, ValidateLine: allValidateLine(requireStarInstruction, rejectEmailFormExample)},
 				// 「<ローカル部>[at]<ドメイン>」「<ローカル部>（アットマーク）<ドメイン>」（email_obfuscated.go）。
@@ -3205,6 +3211,13 @@ func Builtin() []Rule {
 				{Re: personNameCommaParenRepRe, Base: Medium, Validate: validBareContextName},
 				{Re: personNameTitleStatusWideRe, Base: Medium, Validate: validStatusTableName},
 				{Re: personNameGluedRoleSpacedRe, Base: Medium, Validate: validTitledSpacedName},
+				// 見出しの「【<医院名>・<氏名>先生】」、連載の題名の「<大学名>名誉教授／<姓> <名>」、名簿の「<姓>　<名>（<大学名>教授・<役職>、…）」、
+				// PDF の役員名簿の「理事       <姓> <名>     <法人名>」（name_autoimprove_20261217.go。2026-12-17 に公開文書 2,962 件の
+				// 人手確認で実測した見逃し）。
+				{Re: personNameSenseiCloseBracketRe, Base: Medium, Validate: validSenseiBracketName, ValidateLine: rejectSenseiFragment},
+				{Re: personNameTitleSlashNameRe, Base: Medium, Validate: validCreditName},
+				{Re: personNameSpacedParenTitleMidRe, Base: Medium, Validate: validAffiliationParenName},
+				{Re: personNameBoardRowWideRe, Base: Medium, Validate: validTitledSpacedName},
 				// 会議録の出席者表の議席番号 + 姓名（2026-10-30 12:00 に実測した見逃し）。
 				{Re: personNameSeatNumberRe, Base: Medium, Validate: validSpacedSurnameGiven},
 				// 代表権のある役職名 + 空白/「である」/括弧 + 氏名（行政処分の公表文書の本文）。

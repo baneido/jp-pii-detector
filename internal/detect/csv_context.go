@@ -167,6 +167,12 @@ func looksLikeCSVHeader(line string, fields []csvField) bool {
 	if len(fields) < 2 {
 		return false
 	}
+	// 行末に並ぶ空のセルは数えない。2026-12-17 に県の指定医療機関の一覧（オープンデータ CSV）で実測した見逃し:
+	// 表計算ソフトの書き出しで見出しの行末に空のセルが 20 個以上続き（「…,郵便番号,住所,電話番号,開設者名,…,,,,,,,,」）、
+	// 見出し行がデータ行とみなされて、ファイル全体（880 行）で「郵便番号」の列の文脈が働いていなかった。
+	for len(fields) > 2 && strings.Trim(line[fields[len(fields)-1].start:fields[len(fields)-1].end], " \t\r\"") == "" {
+		fields = fields[:len(fields)-1]
+	}
 	blank, named := 0, 0
 	for _, f := range fields {
 		text := strings.TrimSpace(line[f.start:f.end])

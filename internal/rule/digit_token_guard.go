@@ -661,6 +661,11 @@ func rejectShrineHall(line string, start, end int) bool {
 	if shrineHallWords[v] {
 		return false
 	}
+	// 「<建物名>殿　立柱式。」のように、「殿」の後ろに式典・行事の名前が続くものは建物の名前
+	// （name_autoimprove_20261217.go の isCeremonyWord。2026-12-17 に寺院の沿革で実測した高再現率モードの偽陽性）。
+	if m := donoCeremonyAfterRe.FindStringSubmatch(line[end:]); m != nil && isCeremonyWord(m[1]) {
+		return false
+	}
 	for _, s := range shrineHallSuffixes {
 		if strings.HasSuffix(v, s) {
 			return false
