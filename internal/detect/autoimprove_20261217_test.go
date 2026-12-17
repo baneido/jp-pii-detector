@@ -116,6 +116,16 @@ func TestCeremonyAndDeceased20261217(t *testing.T) {
 			t.Errorf("%q: got %q, want none", text, got)
 		}
 	}
+	// 高再現率モードでも、「<建物名>殿　立柱式。」の「<建物名>」を敬称「殿」つきの氏名として拾わない。
+	hr := newDetector(t, "[rules]\nhigh_recall = true\n")
+	for _, text := range []string{"佐藤殿　立柱式。\n", "山田殿　上棟式。\n"} { // jp-pii-detector:ignore（合成ケース。建物の名前）
+		if got := ruleMatches(hr, "f.txt", text, "person-name"); len(got) != 0 {
+			t.Errorf("high-recall %q: got %q, want none", text, got)
+		}
+	}
+	if got := ruleMatches(hr, "f.txt", "山田太郎殿　ご案内\n", "person-name"); !reflect.DeepEqual(got, []string{"山田太郎"}) { // jp-pii-detector:ignore（合成ケース。架空の氏名）
+		t.Errorf("high-recall 敬称つきの氏名: got %q", got)
+	}
 	// 「<姓> <名>。」だけの行は従来どおり拾う（回帰の確認）。
 	if got := ruleMatches(d, "f.txt", "山田　太郎。\n", "person-name"); !reflect.DeepEqual(got, []string{"山田　太郎"}) { // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		t.Errorf("署名行: got %q", got)

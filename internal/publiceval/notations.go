@@ -2184,6 +2184,7 @@ func notationSpecs() []notationCase {
 	negFile(bsb, "clinics_2.csv", "1,6400001,架空薬局,100-0001,,,,,,,,,,,,\n2,6400002,架空薬局二号,100-0002,,,,,,,,,,,,")                                                                               // jp-pii-detector:ignore（合成ケース）
 	negFile(bsb, "enkaku_1.txt", "昭和15年10月19日\n\n架空殿　立柱式。\n\n昭和15年11月")
 	negFile(bsb, "enkaku_2.txt", "架空堂　地鎮祭。")
+	negFile(bsb, "enkaku_3.txt", n(1).sur+"殿　立柱式。") // 姓と同じ形の建物名（高再現率モードの敬称「殿」でも拾わない）
 	posFile(bsb, "person-name", "shomei_1.txt", full(1, "　")+"。")
 	negFile(bsb, "shashi_1.txt", "設計は架空建築事務所で、工事途中の59年11月に"+full(2, "")+"氏が亡くなるという不幸にも遭遇した。")
 	negFile(bsb, "shashi_2.txt", "創業者の"+full(3, "")+"氏の没後、事業は長男に引き継がれた。")

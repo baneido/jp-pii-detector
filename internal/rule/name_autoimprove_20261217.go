@@ -60,6 +60,9 @@ func validSenseiBracketName(v string) bool {
 // ceremonyWordSuffixes は式典・行事の名前の語尾。
 var ceremonyWordSuffixes = []string{"式", "祭", "法要", "供養"}
 
+// donoCeremonyAfterRe は「殿」の直後の、空白を挟んだ漢字の語（「殿　立柱式。」の「立柱式」）。
+var donoCeremonyAfterRe = regexp.MustCompile(`^殿[ ]{1,3}([` + kanji + `]{3,6})(?:[。、 ]|$)`)
+
 // isCeremonyWord は w が「立柱式」「上棟式」「地鎮祭」「落慶法要」のように、3 字以上で式典・行事の語尾で終わり、
 // 名の辞書に無い語かを返す。2026-12-17 に寺院の沿革の「<建物名>　立柱式。」で person-name の偽陽性として実測した
 // （「<姓> <名>。」だけの行の形に一致し、2 語とも一般語の辞書に無いために通っていた）。建物と式典の名前は
