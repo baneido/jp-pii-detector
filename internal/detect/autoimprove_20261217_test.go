@@ -140,3 +140,19 @@ func TestCeremonyAndDeceased20261217(t *testing.T) {
 		t.Errorf("次の人の生年月日: got %q, want 1 件", got)
 	}
 }
+
+// TestCSVHeaderTrailingBlankCells20261217 は、見出しの行末に空のセルが続く CSV（表計算ソフトの書き出し）でも、
+// 「郵便番号」の列の文脈が働くことを確認する。施設の郵便番号は、このプロジェクトの区分（jp-postal-code）に当たる。
+func TestCSVHeaderTrailingBlankCells20261217(t *testing.T) {
+	d := newDetector(t, "")
+	csv := "指定番号,医療機関コード,医療機関名,郵便番号,住所,電話番号,開設者名,指定年月日,,,,,,,,,,,,,,,,,,,,,,\n" +
+		",6400001,架空薬局,100-0001,架空県架空市架空町,,,平成21年 1月 1日,,,,,,,,,,,,,,,,,,,,,,\n" // jp-pii-detector:ignore（合成ケース。郵便番号は実在、施設は架空）
+	if got := ruleMatches(d, "clinics.csv", csv, "jp-postal-code"); !reflect.DeepEqual(got, []string{"100-0001"}) { // jp-pii-detector:ignore（合成ケース）
+		t.Errorf("行末に空のセルが続く見出し: got %q", got)
+	}
+	// 1 行目がデータ行（数字のセルがある）の CSV は、従来どおり列の文脈を使わない。
+	csv = "1,6400001,架空薬局,100-0001,,,,,,,,,,,,\n2,6400002,架空薬局二号,100-0002,,,,,,,,,,,,\n" // jp-pii-detector:ignore（合成ケース）
+	if got := ruleMatches(d, "clinics2.csv", csv, "jp-postal-code"); len(got) != 0 {
+		t.Errorf("見出しの無い CSV: got %q, want none", got)
+	}
+}
