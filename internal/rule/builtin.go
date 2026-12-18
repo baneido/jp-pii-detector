@@ -2214,7 +2214,7 @@ func Builtin() []Rule {
 				// rejectDaiGoNumber は古物商許可番号「第<12 桁>号」等の許可・登録番号の棄却
 				// （2026-10-30 14:00 に企業サイトの古物商許可番号で偽陽性を実測した）。
 				{Re: dgNoAlnumHyphen(`\d{12}`), Base: Medium,
-					ValidateLine: allValidateLine(rejectNumericTokenPart, rejectHexDumpGroup, rejectDaiGoNumber, rejectHandleDigits, rejectSerialIDList)},
+					ValidateLine: allValidateLine(rejectNumericTokenPart, rejectHexDumpGroup, rejectDaiGoNumber, rejectHandleDigits, rejectSerialIDList, rejectZeroLedURLParamID, rejectConsecutiveTwoDigitRun)},
 				// 前後にハイフンが続く場合はクレジットカード等の
 				// 4-4-4-4 グループの一部とみなして除外する。
 				{Re: dgNoAlnumHyphen(`\d{4}-\d{4}-\d{4}`), Base: Medium, ValidateLine: rejectTimestampFileName},
@@ -2332,6 +2332,9 @@ func Builtin() []Rule {
 						`[` + kanji + katakana + `]{1,6}[がのケヶツッ][` + kanji + katakana + `]{1,6}[ 　]` +
 						banchiDash + `)(?:$|[^0-9-])`,
 				), Base: High, Validate: notCalendarDateBanchiAndRealTown},
+				// 都道府県・市区町村・町名の間を空白 1 つで区切った住所（「〒<郵便番号><県> <市> <町名><番地>」。
+				// name_autoimprove_20261218.go。2026-12-18 に公開文書 5,316 件の人手確認で実測した見逃し）。
+				{Re: addressSpacedComponentsRe, Base: High, Validate: validSpacedComponentAddress},
 			},
 		},
 		{
@@ -2861,7 +2864,8 @@ func Builtin() []Rule {
 				// 変更した。
 				{Re: dg(`\d{4}-\d{6}-\d`), Base: High, RequireContext: true},
 				// 区切りなし 11 桁は桁数のみが手がかりのため周辺語を必須にする。
-				{Re: dg(`\d{11}`), Base: Medium, RequireContext: true},
+				// rejectDigitLetterPrefixedCode は文書の分類コード「<2 桁><英字><11 桁>」の一部の棄却（2026-12-18 に実測）。
+				{Re: dg(`\d{11}`), Base: Medium, RequireContext: true, ValidateLine: rejectDigitLetterPrefixedCode},
 			},
 		},
 		{
@@ -2908,7 +2912,8 @@ func Builtin() []Rule {
 				return !checksum.AllSame(m)
 			},
 			Patterns: []Pattern{
-				{Re: dg(`\d{11}`), Base: High, RequireContext: true},
+				// rejectDigitLetterPrefixedCode は文書の分類コード「<2 桁><英字><11 桁>」の一部の棄却（2026-12-18 に実測）。
+				{Re: dg(`\d{11}`), Base: High, RequireContext: true, ValidateLine: rejectDigitLetterPrefixedCode},
 			},
 		},
 		{
@@ -3218,6 +3223,15 @@ func Builtin() []Rule {
 				{Re: personNameTitleSlashNameRe, Base: Medium, Validate: validCreditName},
 				{Re: personNameSpacedParenTitleMidRe, Base: Medium, Validate: validAffiliationParenName},
 				{Re: personNameBoardRowWideRe, Base: Medium, Validate: validTitledSpacedName},
+				// 対談の題名の「代表・<姓><かなの名>さん」「<氏名>さん×<英字の団体名><氏名>さん」、「<役職>のご紹介 <姓> <名> 教授」、
+				// 「<県>在住の<氏名>氏」、「（<大学名>学長）<氏名> の任期満了」、表のセルの「⇥<氏名>（<団体名>会長）」
+				// （name_autoimprove_20261218.go。2026-12-18 に公開文書 5,316 件の人手確認で実測した見逃し）。
+				{Re: personNameRoleNakaguroKanaSanRe, Base: Medium, Validate: validRoleKanaGivenSanName},
+				{Re: personNameTaidanLatinOrgSanRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameSpacedNameSpaceTitleRe, Base: Medium, Validate: validTitledSpacedName},
+				{Re: personNameZaijuNoHonorificRe, Base: Medium, Validate: validZaijuName},
+				{Re: personNameParenRoleCloseNameRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameAffiliationParenCellRe, Base: Medium, Validate: validAffiliationParenName},
 				// 会議録の出席者表の議席番号 + 姓名（2026-10-30 12:00 に実測した見逃し）。
 				{Re: personNameSeatNumberRe, Base: Medium, Validate: validSpacedSurnameGiven},
 				// 代表権のある役職名 + 空白/「である」/括弧 + 氏名（行政処分の公表文書の本文）。
@@ -3272,7 +3286,9 @@ func Builtin() []Rule {
 				// 様式の「担当者 <姓> <名>」（いずれも 2026-10-30 08:00 に実測した見逃し）。
 				// 氏名の直後の職名、職名に直結する氏名、出演者表記、学生名簿の行、受賞クレジット
 				// （2026-11-01 20:00 に実測した見逃し）。
-				{Re: personNamePostTitleRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: allValidateLine(rejectPostTitleFragment, rejectUniversityAssistantFragment)},
+				// rejectGradePrefix は「昭和<数字>年<姓>教諭が」の「年<姓>」を氏名として拾わないための棄却（2026-12-18 に学校の
+				// 部活動の沿革で実測した偽陽性。「年」+ 姓が姓名辞書の分割に偶然通っていた）。
+				{Re: personNamePostTitleRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: allValidateLine(rejectPostTitleFragment, rejectUniversityAssistantFragment, rejectGradePrefix)},
 				// 職名・敬称・就任が氏名に直結する本文の表記（name_title_context.go。2026-11-12 に実測した見逃し）。
 				{Re: personNameDotAffiliationTitleRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: rejectDotAffiliationFragment},
 				{Re: personNameAffiliationTitleRe, Base: Medium, Validate: validTitleContextName},
