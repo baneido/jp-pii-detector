@@ -174,6 +174,9 @@ type Detector struct {
 	// ゲート（構文木から導出したマッチ成立の必要条件。pattern_gate.go 参照）。
 	// New で 1 回だけ構築し、走査中は読み取り専用。
 	patternGates [][]patternGate
+	// runeGates は rules と同じ添字で並ぶ、行に含まれる文字からパターンを絞り込む索引
+	// （pattern_rune_gate.go。パターンの少ないルールは nil）。
+	runeGates []*runeGate
 	// minConf は報告結果を決める設定本来の閾値。scanMinConf は CLI の
 	// --fail-on 判定用に返す finding の下限で、既定では minConf と同じ。
 	// 両者を分けることで、終了コード用の閾値を下げても共起昇格や報告結果を
@@ -297,10 +300,19 @@ func New(cfg *config.Config) (*Detector, error) {
 		patternGates[i] = gates
 		prefilterFold[i] = literalsNeedCaseFold(r.PrefilterLiterals)
 	}
+	runeGates := make([]*runeGate, len(rules))
+	for i, r := range rules {
+		srcs := make([]string, len(r.Patterns))
+		for j, p := range r.Patterns {
+			srcs[j] = p.Re.String()
+		}
+		runeGates[i] = newRuneGate(srcs)
+	}
 	return &Detector{
 		rules:             rules,
 		cfg:               cfg,
 		patternGates:      patternGates,
+		runeGates:         runeGates,
 		minConf:           minConf,
 		scanMinConf:       minConf,
 		normStopwords:     normStopwords,
@@ -1622,6 +1634,9 @@ func (d *Detector) scanLineNoIgnoreWithContext(file string, lineNo int, line str
 	// 行あたり 1 回に抑える（ルールごとに確保していた分の削減）。
 	var normLower lowerCache
 
+	// runeCandBuf は runeGate の候補ビット集合の置き場（512 パターンまではスタック上で足りる）。
+	var runeCandBuf [8]uint64
+
 	var found []Finding
 	for ri := range d.rules {
 		r := &d.rules[ri]
@@ -1721,7 +1736,16 @@ func (d *Detector) scanLineNoIgnoreWithContext(file string, lineNo int, line str
 			}
 			return d.hasNegativeContextNear(norm, start, end, negativeContextWindowRunes, &normRunes, r.NegativeContext, r.Context, mode)
 		}
+		// パターンの多いルールは、行に含まれる文字から「絶対にマッチしないパターン」を先に外す
+		// （pattern_rune_gate.go。外れるのは必須文字が行に 1 つも無いパターンだけ）。
+		var runeCand []uint64
+		if rg := d.runeGates[ri]; rg != nil {
+			runeCand = rg.candidates(norm, runeCandBuf[:0])
+		}
 		for pi := range r.Patterns {
+			if runeCand != nil && (runeCand[pi/64]&(1<<(pi%64)) == 0 || d.runeGates[ri].literalSkips(pi, norm)) {
+				continue
+			}
 			p := &r.Patterns[pi]
 			// 正規表現のマッチに最低限必要な数字の総数・連続桁数・CJK 文字が
 			// 行に足りない場合、正規表現評価をまるごとスキップする（ゲートは
