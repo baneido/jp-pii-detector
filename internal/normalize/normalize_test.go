@@ -172,6 +172,7 @@ func TestLineExpandedConversionTargets(t *testing.T) {
 		{"NARROW NO-BREAK SPACE はスペースへ", "1\u202F2", "1 2"},
 		{"MEDIUM MATHEMATICAL SPACE はスペースへ", "1\u205F2", "1 2"},
 		{"ZERO WIDTH SPACE はスペースへ", "1\u200B2", "1 2"},
+		{"書字方向の制御文字はスペースへ", "\u202d佐藤\u202c\u200e\u2068a\u2069", " 佐藤   a "}, // jp-pii-detector:ignore（合成ケース）
 		{"WORD JOINER はスペースへ", "1\u20602", "1 2"},
 		{"ZERO WIDTH NO-BREAK SPACE (BOM) はスペースへ", "1\uFEFF2", "1 2"},
 		{"波ダッシュは対象外のまま", "1〜2", "1〜2"},

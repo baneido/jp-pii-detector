@@ -194,7 +194,16 @@ func isInvisible(r rune) bool {
 	case '\u200B', '\u2060', '\uFEFF':
 		return true
 	}
-	return false
+	return isBidiControl(r)
+}
+
+// isBidiControl は書字方向の制御文字（LRM・RLM U+200E/U+200F、埋め込み・上書き U+202A〜U+202E、
+// 分離 U+2066〜U+2069）かを返す。PDF から取り出したテキストでは、表のセルの値が「U+202D <値> U+202C」の
+// ように制御文字で包まれていることがあり、行頭に固定したパターン・空白区切りのパターンが外れていた
+// （2026-12-18 に公開文書 5,316 件の人手確認で、団体の役員名簿の PDF の「<姓> <名>   <法人名> 理事長」の
+// 氏名の見逃しを実測した）。画面には出ない文字なので、ほかの不可視文字と同じく半角スペースに写す。
+func isBidiControl(r rune) bool {
+	return r == '\u200E' || r == '\u200F' || (r >= '\u202A' && r <= '\u202E') || (r >= '\u2066' && r <= '\u2069')
 }
 
 // isPageBreak は半角スペースへ正規化する改ページ・垂直タブ（U+000C・U+000B）かを返す。pdftotext などで
