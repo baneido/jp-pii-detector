@@ -506,7 +506,14 @@ exclude_kinds = ["public-business"]
   似たドメインは従来どおり検出する。ローカル部のプロジェクト番号（12 桁）が偶然
   マイナンバーの検査用数字を通過しても、アドレス内部に収まる一致はどのルール・モデル候補でも
   棄却する（`--explain-dropped` では `service-account-email`）。SSH の拡張名
-  （`@openssh.com`・`@libssh.org`）と送信専用ローカル部（`noreply` 等）も同様に除外する
+  （`@openssh.com`・`@libssh.org`）、Git ホスティングの commit 用・bot のドメイン
+  （`noreply.github.com`・`noreply.gitlab.com`・`noreply.codeberg.org`・`bots.bitbucket.org`）、
+  GitHub の通知への返信用（`reply.github.com`）、Google カレンダーの共有カレンダー・リソースの ID
+  （`group.calendar.google.com`・`resource.calendar.google.com`）、送信専用・システムのローカル部
+  （区切り文字で分けた末尾が `noreply`・`no-reply`・`donotreply`・`bot` の形、`mailer-daemon`・
+  `postmaster`・`hostmaster`・`bounce(s)`・`root`・`daemon`・`nobody`・`notification(s)`・
+  `github-actions`）、`action@github.com`・`actions@github.com` も同様に除外する。`info`・`support`・`admin`・
+  `webmaster` のように人が読む窓口のアドレスは除外しない
 - **EAI / Unicode confusable（高再現率のみ）**: `email-address-eai` は漢字・ひらがな・
   カタカナを少なくとも1文字含む EAI 候補に限定し、Unicode TLD を Punycode 化して
   同じ IANA 一覧へ照合する。`email-address-confusable` はメール候補内の代表的な

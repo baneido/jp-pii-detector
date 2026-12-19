@@ -4299,13 +4299,41 @@ var (
 //   - noreply.github.com: GitHub の送信専用アドレス（"<ID>+<ユーザー名>@users.noreply.github.com"、
 //     Actions の commit 用 "<名前>@users.noreply.github.com"）。実アドレスを隠すために
 //     GitHub が発行するもので受信できず、含まれるのは公開済みのユーザー名だけ。
-var emailNonPersonalDomains = []string{"openssh.com", "libssh.org", "gserviceaccount.com", "noreply.github.com"}
-
-// emailNonPersonalLocals は、個人を指さない送信専用・システムのローカル部
-// （完全一致、大文字小文字は区別しない）。
-var emailNonPersonalLocals = []string{
-	"noreply", "no-reply", "no_reply", "donotreply", "do-not-reply", "do_not_reply", "mailer-daemon",
+//   - noreply.gitlab.com / noreply.codeberg.org: 同じ目的で GitLab・Codeberg が発行する
+//     commit 用アドレス（"<ID>-<ユーザー名>@users.noreply.gitlab.com"、アクセストークンの bot の
+//     "project_<ID>_bot@noreply.gitlab.com"、"<ユーザー名>@noreply.codeberg.org"）。
+//   - bots.bitbucket.org: Bitbucket のアクセストークンに自動で割り当てられる bot のアドレス。
+//   - reply.github.com: GitHub の通知メールへの返信用アドレス（"reply+<トークン>@reply.github.com"）。
+//   - group.calendar.google.com / resource.calendar.google.com: Google カレンダーの
+//     共有カレンダー・会議室などのリソースの ID（個人のカレンダーの ID は本人のアドレスで、
+//     これらのドメインにはならない）。
+var emailNonPersonalDomains = []string{
+	"openssh.com", "libssh.org", "gserviceaccount.com", "noreply.github.com",
+	"noreply.gitlab.com", "noreply.codeberg.org", "bots.bitbucket.org", "reply.github.com",
+	"group.calendar.google.com", "resource.calendar.google.com",
 }
+
+// emailNonPersonalLocals は、個人を指さないシステムのローカル部（完全一致、大文字小文字は
+// 区別しない）。人が窓口として読む info・support・admin・webmaster などは、個人事業主の
+// 連絡先にもなるので含めない。
+//   - mailer-daemon / postmaster / hostmaster / bounce(s): 配送エラーの差出人・RFC 2142 の
+//     メール・DNS の管理用アドレス。
+//   - root / daemon / nobody: cron などが差出人にする UNIX のシステムアカウント。
+//   - notification(s): サービスの自動通知の差出人（"notifications@github.com"）。
+//   - github-actions: CI で commit の作成者に設定する bot のアドレス
+//     （"git config user.email 'github-actions@github.com'"）。
+var emailNonPersonalLocals = []string{
+	"mailer-daemon", "postmaster", "hostmaster", "bounce", "bounces",
+	"root", "daemon", "nobody", "notification", "notifications", "github-actions",
+}
+
+// emailNonPersonalAddresses は、ローカル部が一般的な語で、人のアドレスもあるドメインの
+// 機械用アドレス（完全一致）。action@github.com・actions@github.com は CI の commit の
+// 作成者に広く使われる。
+var emailNonPersonalAddresses = []string{"action@github.com", "actions@github.com"}
+
+// emailNoReplyWords は送信専用を表す語（区切り文字 . _ % + - を取り除いた形）。
+var emailNoReplyWords = []string{"noreply", "donotreply"}
 
 // nonPersonalEmail は、local@domain（domain は小文字）が個人を指さない
 // プロトコル名・機械アカウント・送信専用アドレスであるかを返す。
@@ -4315,7 +4343,23 @@ func nonPersonalEmail(local, domain string) bool {
 			return true
 		}
 	}
-	return slices.Contains(emailNonPersonalLocals, strings.ToLower(local))
+	local = strings.ToLower(local)
+	if slices.Contains(emailNonPersonalLocals, local) || slices.Contains(emailNonPersonalAddresses, local+"@"+domain) {
+		return true
+	}
+	// ローカル部を区切り文字で分けた末尾が、送信専用の語（noreply・no-reply・do_not_reply）か
+	// bot である形（"drive-shares-noreply"、"project_123_bot"、"renovate-bot"）。先頭や途中に
+	// 含むだけの形（"noreply.taro"）は、後ろに人の名前が続くことがあるので対象にしない。
+	tokens := strings.FieldsFunc(local, isEmailLocalSeparator)
+	if len(tokens) > 0 && tokens[len(tokens)-1] == "bot" {
+		return true
+	}
+	for k := 1; k <= 3 && k <= len(tokens); k++ {
+		if slices.Contains(emailNoReplyWords, strings.Join(tokens[len(tokens)-k:], "")) {
+			return true
+		}
+	}
+	return false
 }
 
 // containsEmailDummyWord は s（ローカル部またはドメイン第 1 ラベル）がダミー語を
