@@ -342,7 +342,7 @@ var (
 		`(?:〒\s*\d{3}-\d{4}|(?:住所|所在地|本社|本店)[ 　]*[:：]|(?:住所|所在地)[ 　]{2,})\s*(` +
 			`(?:北海道|東京都|京都府|大阪府|[` + kanji + `]{2,3}県)?` +
 			`[` + kanji + hiragana + katakana + `]{1,15}[市区町村]` +
-			`[` + kanji + katakana + `]{1,20}?(?:[のが][` + kanji + `]{1,4})?[ 　]?\d{1,5}(?:[ 　]?番地|[ ]丁目[ ]?\d{1,4}(?:(?:-\d{1,4}){1,2}|[ ]?番地?(?:[ ]?\d{1,4}(?:[ ]?号)?)?)?|[ ]番[ ]?\d{1,4}(?:[ ]?号)?)?)(?:$|[\s(（,、])`,
+			`[` + kanji + katakana + `]{1,20}?(?:[のが][` + kanji + `]{1,4})?[ 　]?\d{1,5}(?:[ 　]?番地|[ ]丁目[ ]?\d{1,4}(?:(?:-\d{1,4}){1,2}|[ ]?番地?(?:[ ]?\d{1,4}(?:[ ]?号)?)?)?|[ ]番[ ]?\d{1,4}(?:[ ]?号)?)?)(?:$|[\s(（,、]|代表電話|電話|TEL|Tel|FAX|Fax|ファックス|ファクス)`,
 	)
 	addressLabeledDashRe = regexp.MustCompile(
 		addressLabeledPrefix + `(` +
@@ -2493,6 +2493,8 @@ func Builtin() []Rule {
 				{Re: emailStarObfuscatedRe, Base: High, ValidateLine: allValidateLine(requireStarInstruction, rejectEmailFormExample)},
 				// 「<ローカル部>[at]<ドメイン>」「<ローカル部>（アットマーク）<ドメイン>」（email_obfuscated.go）。
 				{Re: emailBracketAtRe, Base: High, ValidateLine: rejectEmailFormExample},
+				// 「<ローカル部>_AT_<ドメイン>（_AT_→@）」（name_autoimprove_20261219.go。置き換えの指示がある行だけ）。
+				{Re: emailUnderscoreAtRe, Base: High, ValidateLine: allValidateLine(requireUnderscoreAtInstruction, rejectEmailFormExample)},
 			},
 		},
 		{
@@ -2552,7 +2554,8 @@ func Builtin() []Rule {
 			RequireContextWindow: digitRuleRequireContextWindow,
 			Validate:             validDriversLicense,
 			Patterns: []Pattern{
-				{Re: dg(`\d{12}`), Base: High, RequireContext: true, ValidateLine: rejectPermitNumberDaiGo},
+				// rejectPermitWordPrefixed は「<県>公安委員会許可<12 桁>号」の棄却（2026-12-19 に実測）。
+				{Re: dg(`\d{12}`), Base: High, RequireContext: true, ValidateLine: allValidateLine(rejectPermitNumberDaiGo, rejectPermitWordPrefixed)},
 				// ハイフン区切り（4-4-4）。dgNoAlnumHyphen で UUID 等のハイフン区切り
 				// トークンの内部を除外する（dg ではなく my-number と同じ境界ガード）。
 				{Re: dgNoAlnumHyphen(`\d{4}-\d{4}-\d{4}`), Base: High, RequireContext: true},
@@ -2645,7 +2648,7 @@ func Builtin() []Rule {
 			RequireContextWindow: digitRuleRequireContextWindow,
 			Validate:             validBankAccount,
 			Patterns: []Pattern{
-				{Re: dg(`\d{7}`), Base: Medium, RequireContext: true, ValidateLine: allValidateLine(rejectYuchoAccountSuffix, rejectPagerDigits, rejectBankFeeItemRow, rejectAlnumHyphenPrefixedID)},
+				{Re: dg(`\d{7}`), Base: Medium, RequireContext: true, ValidateLine: allValidateLine(rejectYuchoAccountSuffix, rejectPagerDigits, rejectBankFeeItemRow, rejectAlnumHyphenPrefixedID, rejectDaiGoNumber)},
 				// 空白・スラッシュ区切り（3+4）。normalize.Line が全角スラッシュ
 				// 「／」を半角へ畳むため、この 1 パターンで両表記に対応する。
 				// validBankAccount は区切り文字を含む生のマッチ文字列に対して
@@ -3054,7 +3057,7 @@ func Builtin() []Rule {
 			ID:          "person-name-role-label",
 			Description: "氏名（担当者・宛名ラベル付き）",
 			Prefilter:   PrefilterCJK,
-			PrefilterLiterals: []string{"会長", "大使", "公使", "総領事", "委員", "議長", "君", "担当", "宛名", "連絡先", "貫主", "貫首", "管長", "門主", "法主", "著", "訳", "監修", "文:", "写真", "絵:", "作:", "画:", "編:", "文/", "絵/", "作/", "画/", "編/", "構成", "取材", "研究室", "医長", "務め", "拝命", "左", "右", "中央", "役員", "薬剤師", "看護師", "代表", "代 表", "取締役", "監査役", "弁護士", "弁理士", "司法書士", "行政書士", "税理士", "公認会計士", "社会保険労務士", "裁判官", "長 ", "申立人", "請求人", "原告", "被告", "控訴人", "上告人", "総代", "こと", "個人", "業者", "業 者", "業  者", "内線", "（以下「", "(以下「", "官 ", "業務禁止", "(", "（", "長 ", "官", "責任者", "担当役", "知事", "知 事", "教授", "講師", "長：", "長:", "頭取：", "CEO", "ＣＥＯ", "番", "長 :", "講演者", "審査員", "コーディネーター", "ファシリテーター", "オブザーバー", "パネリスト", "氏", "届", "監督", "先生", "講 師", "ゲスト", "登壇", "聞き手", "進行役", "さん×", "さん ×", "選手", "議員", "理事", "監事", "幹事", "様", "館長", "顧問", "［", "[", "】", "年 ", "会社：", "会社:", "事務所：", "事務所:", "教諭", "助教", "候補", "学長", "市長", "町長", "村長", "施設長", "所長", "院長", "園長", "校長", "社長", "センター長", "教育長", "補佐", "大臣", "総長", "研究員", "助教", "甲", "乙", "丙", "丁", "である", "との間", "さん", "部長", "科長", "長官", "頭取", "院生", "就任", "選任", "再任", "託者", "任者", "借主", "貸主", "買主", "売主", "賃借人", "賃貸人", "雇用主", "従業員", "労働者", "者の", "者は", "人の", "人は", "歳の", "者:", "者：", "人:", "人：", "者 :", "人 :", " 様", " 氏", "次長", "局長", "室長", "審議官", "統括官", "参事官", "代理", "代行", "相談役", "課長", "TEL", "Tel", "電話", "メール", "作者", "著者", "撮影", "司会", "モデレーター", "文責", "演者", "発表者", "受賞者", "報告者", "執筆者", "会員", "首相", "総理", "大統領", "区長", "党首", "県議", "市議", "学芸員", "医師", "職員", "主事", "主査", "主任", "役の", "住職", "宮司", "禰宜",
+			PrefilterLiterals: []string{"作家、", "画家、", "写真家、", "建築家、", "彫刻家、", "陶芸家、", "書家、", "詩人、", "歌人、", "俳人、", "作曲家、", "指揮者、", "漫画家、", "演出家、", "脚本家、", "が所属して", "が在籍して", "生の", "員の", "舞台監督", "音楽監督", "振付", "作詞", "作曲", "編曲", "指揮", "会長", "大使", "公使", "総領事", "委員", "議長", "君", "担当", "宛名", "連絡先", "貫主", "貫首", "管長", "門主", "法主", "著", "訳", "監修", "文:", "写真", "絵:", "作:", "画:", "編:", "文/", "絵/", "作/", "画/", "編/", "構成", "取材", "研究室", "医長", "務め", "拝命", "左", "右", "中央", "役員", "薬剤師", "看護師", "代表", "代 表", "取締役", "監査役", "弁護士", "弁理士", "司法書士", "行政書士", "税理士", "公認会計士", "社会保険労務士", "裁判官", "長 ", "申立人", "請求人", "原告", "被告", "控訴人", "上告人", "総代", "こと", "個人", "業者", "業 者", "業  者", "内線", "（以下「", "(以下「", "官 ", "業務禁止", "(", "（", "長 ", "官", "責任者", "担当役", "知事", "知 事", "教授", "講師", "長：", "長:", "頭取：", "CEO", "ＣＥＯ", "番", "長 :", "講演者", "審査員", "コーディネーター", "ファシリテーター", "オブザーバー", "パネリスト", "氏", "届", "監督", "先生", "講 師", "ゲスト", "登壇", "聞き手", "進行役", "さん×", "さん ×", "選手", "議員", "理事", "監事", "幹事", "様", "館長", "顧問", "［", "[", "】", "年 ", "会社：", "会社:", "事務所：", "事務所:", "教諭", "助教", "候補", "学長", "市長", "町長", "村長", "施設長", "所長", "院長", "園長", "校長", "社長", "センター長", "教育長", "補佐", "大臣", "総長", "研究員", "助教", "甲", "乙", "丙", "丁", "である", "との間", "さん", "部長", "科長", "長官", "頭取", "院生", "就任", "選任", "再任", "託者", "任者", "借主", "貸主", "買主", "売主", "賃借人", "賃貸人", "雇用主", "従業員", "労働者", "者の", "者は", "人の", "人は", "歳の", "者:", "者：", "人:", "人：", "者 :", "人 :", " 様", " 氏", "次長", "局長", "室長", "審議官", "統括官", "参事官", "代理", "代行", "相談役", "課長", "TEL", "Tel", "電話", "メール", "作者", "著者", "撮影", "司会", "モデレーター", "文責", "演者", "発表者", "受賞者", "報告者", "執筆者", "会員", "首相", "総理", "大統領", "区長", "党首", "県議", "市議", "学芸員", "医師", "職員", "主事", "主査", "主任", "役の", "住職", "宮司", "禰宜",
 				// 2026-11-23 に足したパターン（name_selforg_context.go）の必須リテラル。
 				"監修", "執筆", "取材", "翻訳", "対談", "鼎談", "座談会", "トーク", "紹介", "スタッフ", "メンバー", "師長", "士長", "係長", "主幹",
 				// 2026-11-30 に足したパターン（name_chair_judge_context.go）の必須リテラル。
@@ -3232,6 +3235,25 @@ func Builtin() []Rule {
 				{Re: personNameZaijuNoHonorificRe, Base: Medium, Validate: validZaijuName},
 				{Re: personNameParenRoleCloseNameRe, Base: Medium, Validate: validBareContextName},
 				{Re: personNameAffiliationParenCellRe, Base: Medium, Validate: validAffiliationParenName},
+				// 「校長   <氏名>（<読みがな>）です」、行頭の「<姓> <名>（<学部名>准教授）」、「<氏名> 選手プロフィール」、
+				// 「作家、<氏名>。」、「<氏名>などが所属していた」、「トークゲスト：<氏名>（監督）、<氏名>」の 2 人目
+				// （name_autoimprove_20261219.go。2026-12-19 に公開文書 5,457 件の人手確認で実測した見逃し）。
+				{Re: personNameTitleSpacedReadingRe, Base: Medium, Validate: validSurnamePrefixName, ValidateLine: rejectTitleReadingPair},
+				{Re: personNameLineHeadParenFacultyRe, Base: Medium, Validate: validFacultyParenSpacedName},
+				{Re: personNameSenshuProfileRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameProfessionCommaNameRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameNadoBelongRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameGuestListSecondRe, Base: Medium, Validate: validBareContextName},
+				// 「卒業生の<氏名> さんを」、「代表取締役の<氏名>氏は」、PDF の表の「<課名>課長      <氏名>」「部長      <姓> <名>      <日付>」、
+				// 「舞台監督：<氏名>」、「選考委員、<氏名>、<氏名>、<氏名>、<氏名>」の列、「<姓>    <名> 准教授」
+				// （name_autoimprove_20261219.go。同じ確認の、手がかり語があるのに検出の無い行 130 行の読み取りで実測した見逃し）。
+				{Re: personNameAlumNoSpaceSanRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameRoleNoNameShiRe, Base: Medium, Validate: validRoleNoShiName, ValidateLine: rejectDeceasedParenAfter},
+				{Re: personNameTitleWideGapNameRe, Base: Medium, Validate: validWideGapName},
+				{Re: personNameTitleWideGapSpacedNameRe, Base: Medium, Validate: validWideGapSpacedName},
+				{Re: personNameStageStaffColonRe, Base: Medium, Validate: validBareContextName},
+				{Re: personNameCommaRunRe, Base: Medium, ValidateLine: requireCommaNameRun},
+				{Re: personNameWideSpacedNameTitleRe, Base: Medium, Validate: validTitledSpacedName},
 				// 会議録の出席者表の議席番号 + 姓名（2026-10-30 12:00 に実測した見逃し）。
 				{Re: personNameSeatNumberRe, Base: Medium, Validate: validSpacedSurnameGiven},
 				// 代表権のある役職名 + 空白/「である」/括弧 + 氏名（行政処分の公表文書の本文）。
@@ -3288,7 +3310,7 @@ func Builtin() []Rule {
 				// （2026-11-01 20:00 に実測した見逃し）。
 				// rejectGradePrefix は「昭和<数字>年<姓>教諭が」の「年<姓>」を氏名として拾わないための棄却（2026-12-18 に学校の
 				// 部活動の沿革で実測した偽陽性。「年」+ 姓が姓名辞書の分割に偶然通っていた）。
-				{Re: personNamePostTitleRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: allValidateLine(rejectPostTitleFragment, rejectUniversityAssistantFragment, rejectGradePrefix)},
+				{Re: personNamePostTitleRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: allValidateLine(rejectPostTitleFragment, rejectUniversityAssistantFragment, rejectGradePrefix, rejectTownAssocTitle, rejectDeceasedParenAfter)},
 				// 職名・敬称・就任が氏名に直結する本文の表記（name_title_context.go。2026-11-12 に実測した見逃し）。
 				{Re: personNameDotAffiliationTitleRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: rejectDotAffiliationFragment},
 				{Re: personNameAffiliationTitleRe, Base: Medium, Validate: validTitleContextName},
@@ -3378,7 +3400,7 @@ func Builtin() []Rule {
 				{Re: personNameDietMemberRe, Base: Medium, Validate: validPersonNameFullSplit, ValidateLine: rejectPostTitleFragment},
 				// 活用語尾・接続の語・カタカナ語に直結する氏名、氏名と職名の間に空白が入る形、名がひらがなの
 				// 氏名 + さん、委員長 + 氏名 + 君（name_prefix_context.go。2026-11-15 に実測した見逃し）。
-				{Re: personNameLoosePrefixTitleRe, Base: Medium, Validate: validLooseTitleName, ValidateLine: rejectLoosePrefixFragment},
+				{Re: personNameLoosePrefixTitleRe, Base: Medium, Validate: validLooseTitleName, ValidateLine: allValidateLine(rejectLoosePrefixFragment, rejectDeceasedParenAfter)},
 				{Re: personNameTitleConjRe, Base: Medium, Validate: validLooseTitleName, ValidateLine: rejectPostTitleFragment},
 				{Re: personNameAthleteRe, Base: Medium, Validate: validLooseTitleName, ValidateLine: rejectAthleteTail},
 				{Re: personNameAthleteSpacedRe, Base: Medium, Validate: validLooseTitleName, ValidateLine: rejectAthleteTail},
@@ -3406,7 +3428,7 @@ func Builtin() []Rule {
 				// 読みがなの括弧、職名に続く字間を空けた氏名、所属 + 職名の行、「<役割>の<氏名>氏」、
 				// 「<氏名>代表が」、かぎ括弧の氏名 + 敬称、「<氏名>さん主演」、「<職名> <姓><ひらがなの名>氏」、
 				// 決算短信の「問合せ先責任者 <部署> <姓> <名>」（name_reading_context.go。2026-11-18 に実測した見逃し）。
-				{Re: personNameReadingPairRe, Base: Medium, Validate: validSurnamePrefixName},
+				{Re: personNameReadingPairRe, Base: Medium, Validate: validSurnamePrefixName, ValidateLine: rejectTitleReadingPair},
 				{Re: personNameReadingHonorificRe, Base: Medium, Validate: validSurnamePrefixName},
 				{Re: personNameLetterSpacedExecRe, Base: Medium, Validate: validLetterSpacedName},
 				{Re: personNameRosterDeptTitleRe, Base: Medium, Validate: validSpacedNameOneSideDict},
