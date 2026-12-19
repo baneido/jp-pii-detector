@@ -101,6 +101,12 @@ func unobfuscateStarEmail(m string) string {
 	}
 	sym := obfuscationSymbol(m)
 	if sym == "" {
+		// 「<ローカル部>_AT_<ドメイン>」（emailUnderscoreAtRe。name_autoimprove_20261219.go）。
+		for _, t := range []string{"_AT_", "_at_"} {
+			if i := strings.LastIndex(m, t); i > 0 {
+				return m[:i] + "@" + m[i+len(t):]
+			}
+		}
 		return m
 	}
 	return strings.Replace(m, sym, "@", 1)
