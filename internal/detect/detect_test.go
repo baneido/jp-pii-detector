@@ -4886,6 +4886,25 @@ func TestEmailNonPersonal(t *testing.T) {
 		"From: noreply@home.arpa",
 		"-c user.email=ai-review-feedback@users.noreply.github.com",
 		"Author: 12345678+octocat@users.noreply.github.com",
+		"git config --global user.email 'github-actions@github.com'",
+		"git config user.email actions@github.com",
+		`git config --local user.email "action@github.com"`,
+		"From: No-Reply@home.arpa",
+		"From: do_not_reply@home.arpa",
+		"From: drive-shares-noreply@home.arpa",
+		"From: MAILER-DAEMON@home.arpa",
+		"From: postmaster@home.arpa",
+		"From: root@home.arpa",
+		"From: notifications@home.arpa",
+		"Author: bot@home.arpa",
+		"Author: semantic-release-bot@home.arpa",
+		"Author: 1234-octocat@users.noreply.gitlab.com",
+		"Author: project_123_bot@noreply.gitlab.com",
+		"Author: octocat@noreply.codeberg.org",
+		"Author: abcd1234@bots.bitbucket.org",
+		"Reply-To: reply+ABCDEF@reply.github.com",
+		"calendarId: abc123def@group.calendar.google.com",
+		"calendarId: abc123def@resource.calendar.google.com",
 		`  dev_group = "group:dev@home.arpa"`,
 		`  members = ["deleted:group:old@home.arpa?uid=123"]`,
 	} {
@@ -4895,6 +4914,23 @@ func TestEmailNonPersonal(t *testing.T) {
 	assertRules(t, d.ScanLine("f.txt", 1, `  member = "user:taro.yamada@home.arpa"`), "email-address")
 	assertRules(t, d.ScanLine("f.txt", 1, `owner_group:taro.yamada@home.arpa`), "email-address")
 	assertRules(t, d.ScanLine("f.txt", 1, "To: taro.yamada@noreply-github.home.arpa"), "email-address")
+	// 語の先頭や途中に含むだけの形、人のアドレスもあるドメイン、似たドメイン、人が読む窓口は検出する。
+	for _, line := range []string{
+		"To: taro.github-actions@home.arpa",
+		"To: taro.noreply.yamada@home.arpa",
+		"To: noreply-dmarc-support@home.arpa",
+		"To: abbot@home.arpa",
+		"To: bot.yamada@home.arpa",
+		"To: actions@home.arpa",
+		"To: taro.yamada@github.com",
+		"To: taro.yamada@gitlab.com",
+		"To: taro.yamada@calendar.google.com",
+		"To: taro.yamada@noreply.gitlab.com.home.arpa",
+		"To: support@home.arpa",
+		"To: webmaster@home.arpa",
+	} {
+		assertRules(t, d.ScanLine("f.txt", 1, line), "email-address")
+	}
 }
 
 // TestRepresentativeLabelRoleLabel は、法人代表者の「代表者:」ラベル（役職名を挟む
