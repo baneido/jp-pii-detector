@@ -2753,7 +2753,7 @@ func Builtin() []Rule {
 				{Re: regexp.MustCompile(
 					birthdateLabel + birthdateLabelSep +
 						`((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日?)`,
-				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectHorseBirthdate, rejectKyonenAfterDate)},
+				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectHorseBirthdate, rejectKyonenAfterDate, rejectDeceasedBirthdate)},
 				// 「年」「月」「日」の前後に空白の入った「生年月日   <西暦> 年 <月> 月 <日> 日」（PDF から取り出した
 				// 経歴書の表。2026-12-05 に公開文書 1,446 件の人手確認で実測した見逃し）。空白は 1 つ以上を要求し、
 				// 空白の無い形は上のパターンに任せる（同じ範囲を二重に報告しない）。
@@ -2762,7 +2762,7 @@ func Builtin() []Rule {
 						`((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和)(?:元|\d{1,2}))(?:[ ]+年[ ]*|年[ ]+)\d{1,2}[ ]*月[ ]*\d{1,2}[ ]*日` +
 						`|(?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和)(?:元|\d{1,2}))年\d{1,2}(?:[ ]+月[ ]*|月[ ]+)\d{1,2}[ ]*日` +
 						`|(?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和)(?:元|\d{1,2}))年\d{1,2}月\d{1,2}[ ]+日)`,
-				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectKyonenAfterDate)},
+				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectKyonenAfterDate, rejectDeceasedBirthdate)},
 				// ラベル直結・区切りなしの 8 桁連結（YYYYMMDD）。DB エクスポート等で
 				// 最頻出の表記。月日のレンジをパターン側で絞り込み、ラベルへの
 				// 直結を必須とすることで、処理日・有効期限など無関係な 8 桁列や、
@@ -2770,7 +2770,7 @@ func Builtin() []Rule {
 				{Re: regexp.MustCompile(
 					birthdateLabel + birthdateLabelSep +
 						`((?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))(?:[^0-9]|$)`,
-				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectKyonenAfterDate)},
+				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectKyonenAfterDate, rejectDeceasedBirthdate)},
 				// 後置ラベル「生まれ」（値→ラベル順で前置ラベルが無いケース。
 				// 実測 FN「1985年1月2日生まれ」相当）。jp-pii-detector:ignore
 				// 上の区切りあり値パターン（第 1 パターン）の捕捉本体をそのまま
@@ -2778,20 +2778,20 @@ func Builtin() []Rule {
 				// 必須とする。区切りなし8桁の後置ラベル形は実測未確認のため対象外。
 				{Re: regexp.MustCompile(
 					`(?:^|[^0-9])((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日?)生まれ`,
-				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate)},
+				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate, rejectDeceasedBirthdate)},
 				// 地の文で区切りが助詞「は」の形（「生年月日は1980年1月29日、」）。 jp-pii-detector:ignore
 				// 案内文の「生年月日は平成17年4月2日から」「〜以前の方」のような対象期間の
 				// 端も同じ形になるため、後置ラベルのパターンと同じ範囲・記入例の棄却を掛ける。
 				{Re: regexp.MustCompile(
 					birthdateLabel + `\s*は\s*` +
 						`((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日?)`,
-				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate)},
+				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate, rejectDeceasedBirthdate)},
 				// 後置ラベル「生」（「泉 悠晴氏（昭和44年2月26日生、55歳）」の略記）。 jp-pii-detector:ignore
 				// 「日生命」「日生産」のような語の一部を拾わないよう、「生」の直後は
 				// 読点・括弧・空白・行末に限り、日付は「日」で終わる形だけを受ける。
 				{Re: regexp.MustCompile(
 					`(?:^|[^0-9])((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日)生(?:[、,)）\s]|$)`,
-				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate)},
+				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate, rejectDeceasedBirthdate)},
 			},
 		},
 		{
@@ -3069,7 +3069,9 @@ func Builtin() []Rule {
 				"労務士", "弁理士", "建築士", "栄養士", "薬剤師", "看護師", "保健師", "助産師", "療法士", "アナウンサー", "ジャーナリスト", "カメラマン", "写真家",
 				"漫画家", "建築家", "作曲家", "ピアニスト", "デザイナー", "イラストレーター", "研究家", "評論家", "落語家", "学芸員", "代校長", "代園長", "代学長",
 				"代総長", "代院長", "代館長", "代所長", "代社長", "代理事長", "代委員長", "代支部長", "代部長", "代市長", "代町長", "代村長", "代表）", "代表)",
-				"再任", "新任", "重任", "留任", "昇任", "評議員", "監事", "顧問", "参与", "相談役"},
+				"再任", "新任", "重任", "留任", "昇任", "評議員", "監事", "顧問", "参与", "相談役",
+				// 2026-12-20 に足したパターン（name_autoimprove_20261220.go）の必須リテラル。
+				"出演", "主演", "原作", "原案", "編者", "ナビゲーター", "MC", "プロ", "記者", "政務官"},
 			Validate: notPlaceholderName,
 			Patterns: []Pattern{
 				// 担当者・宛名・連絡先ラベル。敬称のような強い人物シグナルが無いため、
@@ -3536,6 +3538,27 @@ func Builtin() []Rule {
 				{Re: personNameJudgeDotRe, Base: Medium, Validate: validJudgeListName},
 				{Re: personNameDiplomatRe, Base: Medium, Validate: validLooseTitleName},
 				{Re: personNamePartyPostRe, Base: Medium, Validate: validLooseTitleName},
+				// 「<氏名>教授【…】」「<氏名>記者の」「<氏名>プロが」、「出演：<氏名>」「著者　<氏名>」「コーディネーター<氏名> 氏」、
+				// 「初代会長　<氏名>（…）」、「<氏名>（フルート）」「<氏名>（准教授）」、「<氏名> プロフィール」、「<氏名>著」、
+				// 「<氏名>さんお話会」（name_autoimprove_20261220.go。2026-12-20 に公開文書 9,608 件の人手確認で実測した見逃し）。
+				// 既存のパターンと同じ値を拾ったときに既存の側を残すため、一覧の最後に置く。
+				{Re: personNameGluedTitleSymbolTailRe, Base: Medium, Validate: validBareContextName, ValidateLine: rejectGluedTitleFragment},
+				{Re: personNameCreditColonLabelRe[0], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameCreditColonLabelRe[1], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameCreditSpaceLabelRe[0], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameCreditSpaceLabelRe[1], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameRoleWordGluedHonorificRe[0], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameRoleWordGluedHonorificRe[1], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameTitleSpaceNameParenRe, Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameParenPerformerPartRe[0], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameParenPerformerPartRe[1], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameParenBareTitleRe[0], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameParenBareTitleRe[1], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameSpaceProfileRe[0], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameSpaceProfileRe[1], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameAuthorChoRe[0], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameAuthorChoRe[1], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameSanTopicTailRe, Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
 			},
 		},
 		{
