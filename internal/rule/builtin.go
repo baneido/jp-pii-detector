@@ -2095,6 +2095,10 @@ func phoneRules() []Rule {
 				// ラベル語（FAX・TEL・Mail）か、メールアドレスのローカル部（英字で始まり @ まで）のときだけ拾う
 				// （phoneGluedLabelRe。「03-1234-5678abc」のような英数字のトークンの途中は従来どおり拾わない）。
 				{Re: phoneGluedLabelRe, Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly},
+				// 同じ番号が区切りなしで 2 回続く形（「電話：<番号><番号>（代表）」。name_autoimprove_20261221.go。
+				// 2026-12-21 に 104 文書で実測した見逃し）。1 つ目と 2 つ目を別々に報告する。
+				{Re: phoneGluedRepeatFirstRe, Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly, ValidateLine: requirePhoneRepeatedAfter},
+				{Re: phoneGluedRepeatSecondRe, Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly, ValidateLine: requirePhoneRepeatedBefore},
 			},
 		},
 		{
@@ -2214,7 +2218,7 @@ func Builtin() []Rule {
 				// rejectDaiGoNumber は古物商許可番号「第<12 桁>号」等の許可・登録番号の棄却
 				// （2026-10-30 14:00 に企業サイトの古物商許可番号で偽陽性を実測した）。
 				{Re: dgNoAlnumHyphen(`\d{12}`), Base: Medium,
-					ValidateLine: allValidateLine(rejectNumericTokenPart, rejectHexDumpGroup, rejectDaiGoNumber, rejectHandleDigits, rejectSerialIDList, rejectZeroLedURLParamID, rejectConsecutiveTwoDigitRun)},
+					ValidateLine: allValidateLine(rejectNumericTokenPart, rejectHexDumpGroup, rejectDaiGoNumber, rejectHandleDigits, rejectSerialIDList, rejectZeroLedURLParamID, rejectConsecutiveTwoDigitRun, rejectTimestamp12)},
 				// 前後にハイフンが続く場合はクレジットカード等の
 				// 4-4-4-4 グループの一部とみなして除外する。
 				{Re: dgNoAlnumHyphen(`\d{4}-\d{4}-\d{4}`), Base: Medium, ValidateLine: rejectTimestampFileName},
@@ -3071,7 +3075,11 @@ func Builtin() []Rule {
 				"代総長", "代院長", "代館長", "代所長", "代社長", "代理事長", "代委員長", "代支部長", "代部長", "代市長", "代町長", "代村長", "代表）", "代表)",
 				"再任", "新任", "重任", "留任", "昇任", "評議員", "監事", "顧問", "参与", "相談役",
 				// 2026-12-20 に足したパターン（name_autoimprove_20261220.go）の必須リテラル。
-				"出演", "主演", "原作", "原案", "編者", "ナビゲーター", "MC", "プロ", "記者", "政務官"},
+				"出演", "主演", "原作", "原案", "編者", "ナビゲーター", "MC", "プロ", "記者", "政務官",
+				// 2026-12-21 に足したパターン（name_autoimprove_20261221.go）の必須リテラル。
+				"管理者", "責任者", "アドバイザー", "マネージャー", "マネジャー", "コーディネーター", "リーダー", "トレーナー", "コーチ",
+				"理事長", "社長", "校長", "園長", "院長", "所長", "館長", "校 ", "園 ", "講 ", "司 ", "講師", "司会", "審査員", "監督",
+				"課）", "部）", "局）", "庁）", "省）", "室）", "ー）", "所）", "会）", "員）", "課)", "部)", "局)", "庁)", "省)", "室)", "ー)", "所)", "会)", "員)"},
 			Validate: notPlaceholderName,
 			Patterns: []Pattern{
 				// 担当者・宛名・連絡先ラベル。敬称のような強い人物シグナルが無いため、
@@ -3559,6 +3567,18 @@ func Builtin() []Rule {
 				{Re: personNameAuthorChoRe[0], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
 				{Re: personNameAuthorChoRe[1], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
 				{Re: personNameSanTopicTailRe, Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				// 「準備委員長：<氏名>」「監査役（非常勤）　<氏名>」「チーフアドバイザー　<姓> <名>」「校 長    <姓>   <名>」
+				// 「代表理事 – <姓> <名>」「<姓> <名>（<省庁名> <課名>）」（name_autoimprove_20261221.go。2026-12-21 に公開文書
+				// 16,969 件の人手確認で実測した見逃し）。
+				{Re: personNameColonLabel20261221Re[0], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameColonLabel20261221Re[1], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameTitleParenNote20261221Re[0], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameTitleParenNote20261221Re[1], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameKatakanaRoleSpace20261221Re, Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameLetterSpacedLabelWide20261221Re, Base: Medium, Validate: validWideSpacedName, ValidateLine: rejectLetterSpacedNameHead},
+				{Re: personNameTitleDash20261221Re[0], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameTitleDash20261221Re[1], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameSpacedParenAffil20261221Re, Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
 			},
 		},
 		{
