@@ -56,6 +56,9 @@ func legacyPhonePatternsRaw() []Pattern {
 		{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}-\d{1,4}-\d{3,4}`), Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly},
 		// 2026-12-02: 区切りなしで連絡先のラベル語・メールアドレスが直後に続く固定電話（phoneGluedLabelRe）。
 		{Re: phoneGluedLabelRe, Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly},
+		// 2026-12-21: 同じ番号が区切りなしで 2 回続く固定電話（phoneGluedRepeatFirstRe / phoneGluedRepeatSecondRe）。
+		{Re: phoneGluedRepeatFirstRe, Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly, ValidateLine: requirePhoneRepeatedAfter},
+		{Re: phoneGluedRepeatSecondRe, Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly, ValidateLine: requirePhoneRepeatedBefore},
 		{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}\.\d{1,4}\.\d{3,4}`), Base: Medium,
 			ValidateLine: rejectSeparatedDigitGroup(".", 1)},
 		{Re: dgNoDigitBeforeNoAlnumHyphenAfter(`0\d{1,4}\.\d{1,4}-\d{3,4}`), Base: Medium,
@@ -533,6 +536,8 @@ func phoneEquivalenceCorpus() []string {
 			"+81-"+next(2)+"-"+next(4)+"-"+next(4),
 			"0"+next(2)+"-"+next(3)+"-"+next(4)+"FAX：",
 			"0"+next(2)+"-"+next(3)+"-"+next(4)+"kansa"+"@city.minami.lg.jp",
+			// 同じ番号が区切りなしで 2 回続く形（phoneGluedRepeatFirstRe / phoneGluedRepeatSecondRe）。
+			func() string { v := "0" + next(2) + "-" + next(3) + "-" + next(4); return v + v }(),
 		)
 	}
 

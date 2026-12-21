@@ -428,6 +428,8 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	candidates = append(candidates, d.scanTabRowTitledNames(file, lines, candidates)...)
 	// 謝辞の結び「<氏名>、<氏名>に、心から感謝」の直前に並ぶ氏名（autoimprove_20261215.go）。
 	candidates = append(candidates, d.scanThanksListNames(file, lines, candidates)...)
+	// 役割のラベルの後ろに区切りで並ぶ氏名（「選考委員：<氏名>・<氏名>」。autoimprove_20261221.go）。
+	candidates = append(candidates, d.scanColonListNames(file, lines, candidates)...)
 	candidates = append(candidates, d.scanCrossLineYuchoPairs(file, lines)...)
 	// 名簿ファイル判定は crossLineName（高再現率）とは独立した opt-in のため、
 	// nil ガードの外側で呼ぶ。
@@ -466,6 +468,8 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	// cooccurrence_boost のアンカーにも昇格対象にも使わない。
 	// 生没年・逝去の行から亡くなった人と分かる氏名（autoimprove_20261215.go）。同じファイルの同じ氏名は報告しない。
 	deceasedNames := d.deceasedProfileNames(candidates, lines)
+	// 連番・許可番号の一覧の 12 桁（autoimprove_20261221.go）。マイナンバーとして報告しない。
+	serialPrefixes := serialMyNumberPrefixes(candidates, lines)
 	filtered := candidates[:0]
 	for _, f := range candidates {
 		if d.hasCrossLineNegativeContext(f, lines, lineContexts, f.Line-1) {
@@ -478,6 +482,10 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 		}
 		// 「<氏名>さん（仮名）」の仮名と「<氏名>さんを偲んで」の故人は報告しない（rule.PseudonymMarked・rule.MournedAfter）。
 		if d.pseudonymName(f, lines) {
+			d.recordDropped(f.RuleID, f.File, f.Line, f.Column, DropReasonValidateLineFailed, f.Confidence)
+			continue
+		}
+		if serialMyNumber(f, serialPrefixes) {
 			d.recordDropped(f.RuleID, f.File, f.Line, f.Column, DropReasonValidateLineFailed, f.Confidence)
 			continue
 		}
