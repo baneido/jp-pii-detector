@@ -462,6 +462,9 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 			candidates = append(candidates, d.scanMarkdownTableNameColumns(file, lines)...)
 		}
 	}
+	// 隣の行が職名・氏名のラベル・ローマ字の氏名・読みがなだけの行である、氏名だけの行（autoimprove_20261222.go）。
+	// 高再現率モードのラベル行の経路（person-name-structured）がすでに拾った範囲は足さないよう、その後ろで呼ぶ。
+	candidates = append(candidates, d.scanAdjacentCueNames(file, lines, candidates)...)
 	candidates = append(candidates, d.repeatedNameMentions(file, lines, candidates)...)
 
 	// 隣接行の負コンテキスト（金額・数量・連番 ID 等）で抑制される候補は、
