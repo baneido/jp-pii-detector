@@ -2339,6 +2339,11 @@ func Builtin() []Rule {
 				// 都道府県・市区町村・町名の間を空白 1 つで区切った住所（「〒<郵便番号><県> <市> <町名><番地>」。
 				// name_autoimprove_20261218.go。2026-12-18 に公開文書 5,316 件の人手確認で実測した見逃し）。
 				{Re: addressSpacedComponentsRe, Base: High, Validate: validSpacedComponentAddress},
+				// 町名の読みがなの括弧をはさんだ住所（「<県><市><町名>（<よみ>）185-10」）と、京都市の通り名の住所
+				// （「京都市<区><通り名>通<通り名>下る<町名>939」）。name_autoimprove_20261222.go。2026-12-22 に公開文書
+				// 17,773 件の人手確認で実測した見逃し。
+				{Re: addressTownReadingParen20261222Re, Base: High, Validate: notCalendarDateBanchi},
+				{Re: addressKyotoStreet20261222Re, Base: High},
 			},
 		},
 		{
@@ -3579,6 +3584,11 @@ func Builtin() []Rule {
 				{Re: personNameTitleDash20261221Re[0], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
 				{Re: personNameTitleDash20261221Re[1], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
 				{Re: personNameSpacedParenAffil20261221Re, Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				// 「音楽監督 <氏名>×<…>」「司会　<氏名>」（行末）、「担当：<資格名>　<姓>　<名>」（name_autoimprove_20261222.go。
+				// 2026-12-22 に公開文書 17,773 件の人手確認で実測した見逃し）。
+				{Re: personNameCreditSpaceCross20261222Re[0], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameCreditSpaceCross20261222Re[1], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameTantouQualified20261222Re, Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
 			},
 		},
 		{
