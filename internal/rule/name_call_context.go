@@ -125,6 +125,9 @@ func looseKunPair(sur, given string) bool {
 // 「<姓>第一部長」（第一部の長）は、姓の後ろの「本」「第一」まで名として取り込んだ形なので棄却する
 // （2026-11-16 に国会の会議録と市のお知らせで、修正の途中に実測した範囲のずれ）。
 func rejectLocalTitleFragment(line string, start, end int) bool {
+	if !rejectDioceseHead(line, start, end) {
+		return false
+	}
 	v := line[start:end]
 	if strings.Contains(v, "第") || (strings.HasSuffix(v, "本") && strings.HasPrefix(line[end:], "部長")) {
 		return false
