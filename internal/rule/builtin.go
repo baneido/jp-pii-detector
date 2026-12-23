@@ -143,7 +143,7 @@ func rejectPhoneContinuation(line string, start, end int) bool {
 func stripSeparators(s string) string {
 	return strings.Map(func(r rune) rune {
 		switch r {
-		case '-', ' ', '.', '(', ')', '/':
+		case '-', ' ', '.', '(', ')', '/', '・':
 			return -1
 		}
 		return r
@@ -2102,6 +2102,15 @@ func phoneRules() []Rule {
 			},
 		},
 		{
+			// ラベルの後ろの、区切りに空白・中黒が入った番号と、フリーダイヤルの 4-4-2 の区切り
+			// （name_autoimprove_20261223.go。2026-12-23 に公開文書 7,528 件の人手確認で実測した見逃し）。
+			literals: []string{"- ", " -", "・", "(", "0120-"},
+			patterns: []Pattern{
+				{Re: phoneSpacedLabeled20261223Re, Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly},
+				{Re: phoneTollFree42Of20261223Re, Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly},
+			},
+		},
+		{
 			// ドット区切り固定電話（携帯のドット区切りパターン、上の
 			// 空白・ドット区切り携帯・IP 電話に倣う）。区切りはドット 2 個で固定
 			// なので "." が必須リテラル。validPhone は 10 桁でハイフン・空白の
@@ -2547,8 +2556,9 @@ func Builtin() []Rule {
 			Patterns: []Pattern{
 				// ValidateLine は OSS コーパスで実測した偽陽性（小数部・識別子の
 				// 一部・16 進ダンプ）の棄却（digit_token_guard.go）。
+				// URL の中の識別子（「https://…/<略称>.<14 桁>」。2026-12-23 に論文の注の書誌 URL で実測した偽陽性）も棄却する。
 				{Re: dgNoSlashAlnumHyphen(`\d(?:[- ]?\d){12,18}`), Base: High,
-					ValidateLine: allValidateLine(rejectNumericTokenPart, rejectHexDumpGroup)},
+					ValidateLine: allValidateLine(rejectNumericTokenPart, rejectHexDumpGroup, rejectDigitsInURL)},
 				{Re: dgNoAlnumHyphen(`\d(?:[- ]?\d){0,5}[- ]\d(?:[- ]?\d){6,17}`), Base: High,
 					ValidateLine: allValidateLine(rejectNumericTokenPart, rejectHexDumpGroup)},
 			},
@@ -2610,7 +2620,7 @@ func Builtin() []Rule {
 				// ハイフン・半角スペースいずれの区切りも許容する（Validate は
 				// stripSeparators で区切り文字を除いた上で判定する）。
 				{Re: dg(`\d{4}[- ]?\d{6}`), Base: High, RequireContext: true,
-					ValidateLine: allValidateLine(rejectSeparatedDigitGroup(" ", 1), rejectTollNumber, rejectDigitsInURL, rejectUnderscoreJoinedDigits)},
+					ValidateLine: allValidateLine(rejectSeparatedDigitGroup(" ", 1), rejectTollNumber, rejectDigitsInURL, rejectUnderscoreJoinedDigits, rejectPhoneTopicNumber)},
 				// ドット区切り（4-6）。既存のハイフン・空白区切りは書式自体の
 				// 情報量が高く Base High だが、ドット区切りは小数点のようにも
 				// 見えるため新表記ゆれとして Base Medium に据え置く。
@@ -2799,8 +2809,11 @@ func Builtin() []Rule {
 				// 「日生命」「日生産」のような語の一部を拾わないよう、「生」の直後は
 				// 読点・括弧・空白・行末に限り、日付は「日」で終わる形だけを受ける。
 				{Re: regexp.MustCompile(
-					`(?:^|[^0-9])((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日)生(?:[、,)）\s]|$)`,
+					`(?:^|[^0-9])((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日)生(?:[、,)）\s/・]|$)`,
 				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate, rejectDeceasedBirthdate)},
+				// 「<年月日>、<地名>生まれ」（name_autoimprove_20261223.go。2026-12-23 に公開文書 7,528 件の人手確認で
+				// 実測した見逃し）。
+				{Re: birthdatePlace20261223Re, Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate, rejectDeceasedBirthdate)},
 			},
 		},
 		{
@@ -3066,7 +3079,7 @@ func Builtin() []Rule {
 			ID:          "person-name-role-label",
 			Description: "氏名（担当者・宛名ラベル付き）",
 			Prefilter:   PrefilterCJK,
-			PrefilterLiterals: []string{"作家、", "画家、", "写真家、", "建築家、", "彫刻家、", "陶芸家、", "書家、", "詩人、", "歌人、", "俳人、", "作曲家、", "指揮者、", "漫画家、", "演出家、", "脚本家、", "が所属して", "が在籍して", "生の", "員の", "舞台監督", "音楽監督", "振付", "作詞", "作曲", "編曲", "指揮", "会長", "大使", "公使", "総領事", "委員", "議長", "君", "担当", "宛名", "連絡先", "貫主", "貫首", "管長", "門主", "法主", "著", "訳", "監修", "文:", "写真", "絵:", "作:", "画:", "編:", "文/", "絵/", "作/", "画/", "編/", "構成", "取材", "研究室", "医長", "務め", "拝命", "左", "右", "中央", "役員", "薬剤師", "看護師", "代表", "代 表", "取締役", "監査役", "弁護士", "弁理士", "司法書士", "行政書士", "税理士", "公認会計士", "社会保険労務士", "裁判官", "長 ", "申立人", "請求人", "原告", "被告", "控訴人", "上告人", "総代", "こと", "個人", "業者", "業 者", "業  者", "内線", "（以下「", "(以下「", "官 ", "業務禁止", "(", "（", "長 ", "官", "責任者", "担当役", "知事", "知 事", "教授", "講師", "長：", "長:", "頭取：", "CEO", "ＣＥＯ", "番", "長 :", "講演者", "審査員", "コーディネーター", "ファシリテーター", "オブザーバー", "パネリスト", "氏", "届", "監督", "先生", "講 師", "ゲスト", "登壇", "聞き手", "進行役", "さん×", "さん ×", "選手", "議員", "理事", "監事", "幹事", "様", "館長", "顧問", "［", "[", "】", "年 ", "会社：", "会社:", "事務所：", "事務所:", "教諭", "助教", "候補", "学長", "市長", "町長", "村長", "施設長", "所長", "院長", "園長", "校長", "社長", "センター長", "教育長", "補佐", "大臣", "総長", "研究員", "助教", "甲", "乙", "丙", "丁", "である", "との間", "さん", "部長", "科長", "長官", "頭取", "院生", "就任", "選任", "再任", "託者", "任者", "借主", "貸主", "買主", "売主", "賃借人", "賃貸人", "雇用主", "従業員", "労働者", "者の", "者は", "人の", "人は", "歳の", "者:", "者：", "人:", "人：", "者 :", "人 :", " 様", " 氏", "次長", "局長", "室長", "審議官", "統括官", "参事官", "代理", "代行", "相談役", "課長", "TEL", "Tel", "電話", "メール", "作者", "著者", "撮影", "司会", "モデレーター", "文責", "演者", "発表者", "受賞者", "報告者", "執筆者", "会員", "首相", "総理", "大統領", "区長", "党首", "県議", "市議", "学芸員", "医師", "職員", "主事", "主査", "主任", "役の", "住職", "宮司", "禰宜",
+			PrefilterLiterals: []string{"党の", "会の", "派の", "組の", "社の", "無所属の", "クラブの", "フォーラムの", "グループの", "©", "Ⓒ", "(c)", "(C)", "（c）", "（C）", "by", "By", "BY", "メイク", "スタイリ", "デザイ", "イラスト", "カメラ", "漫画", "マンガ", "衣装", "装丁", "インタビュアー", "オフィシャル", "公式", "作家、", "画家、", "写真家、", "建築家、", "彫刻家、", "陶芸家、", "書家、", "詩人、", "歌人、", "俳人、", "作曲家、", "指揮者、", "漫画家、", "演出家、", "脚本家、", "が所属して", "が在籍して", "生の", "員の", "舞台監督", "音楽監督", "振付", "作詞", "作曲", "編曲", "指揮", "会長", "大使", "公使", "総領事", "委員", "議長", "君", "担当", "宛名", "連絡先", "貫主", "貫首", "管長", "門主", "法主", "著", "訳", "監修", "文:", "写真", "絵:", "作:", "画:", "編:", "文/", "絵/", "作/", "画/", "編/", "構成", "取材", "研究室", "医長", "務め", "拝命", "左", "右", "中央", "役員", "薬剤師", "看護師", "代表", "代 表", "取締役", "監査役", "弁護士", "弁理士", "司法書士", "行政書士", "税理士", "公認会計士", "社会保険労務士", "裁判官", "長 ", "申立人", "請求人", "原告", "被告", "控訴人", "上告人", "総代", "こと", "個人", "業者", "業 者", "業  者", "内線", "（以下「", "(以下「", "官 ", "業務禁止", "(", "（", "長 ", "官", "責任者", "担当役", "知事", "知 事", "教授", "講師", "長：", "長:", "頭取：", "CEO", "ＣＥＯ", "番", "長 :", "講演者", "審査員", "コーディネーター", "ファシリテーター", "オブザーバー", "パネリスト", "氏", "届", "監督", "先生", "講 師", "ゲスト", "登壇", "聞き手", "進行役", "さん×", "さん ×", "選手", "議員", "理事", "監事", "幹事", "様", "館長", "顧問", "［", "[", "】", "年 ", "会社：", "会社:", "事務所：", "事務所:", "教諭", "助教", "候補", "学長", "市長", "町長", "村長", "施設長", "所長", "院長", "園長", "校長", "社長", "センター長", "教育長", "補佐", "大臣", "総長", "研究員", "助教", "甲", "乙", "丙", "丁", "である", "との間", "さん", "部長", "科長", "長官", "頭取", "院生", "就任", "選任", "再任", "託者", "任者", "借主", "貸主", "買主", "売主", "賃借人", "賃貸人", "雇用主", "従業員", "労働者", "者の", "者は", "人の", "人は", "歳の", "者:", "者：", "人:", "人：", "者 :", "人 :", " 様", " 氏", "次長", "局長", "室長", "審議官", "統括官", "参事官", "代理", "代行", "相談役", "課長", "TEL", "Tel", "電話", "メール", "作者", "著者", "撮影", "司会", "モデレーター", "文責", "演者", "発表者", "受賞者", "報告者", "執筆者", "会員", "首相", "総理", "大統領", "区長", "党首", "県議", "市議", "学芸員", "医師", "職員", "主事", "主査", "主任", "役の", "住職", "宮司", "禰宜",
 				// 2026-11-23 に足したパターン（name_selforg_context.go）の必須リテラル。
 				"監修", "執筆", "取材", "翻訳", "対談", "鼎談", "座談会", "トーク", "紹介", "スタッフ", "メンバー", "師長", "士長", "係長", "主幹",
 				// 2026-11-30 に足したパターン（name_chair_judge_context.go）の必須リテラル。
@@ -3589,6 +3602,24 @@ func Builtin() []Rule {
 				{Re: personNameCreditSpaceCross20261222Re[0], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
 				{Re: personNameCreditSpaceCross20261222Re[1], Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
 				{Re: personNameTantouQualified20261222Re, Base: Medium, Validate: validBareContextName, ValidateLine: rejectMemorialOrRoleName},
+				// 「<会派>の<氏名>です」、「©<氏名>・」「Photos by <氏名>」、「「<氏名>」さん」、「ヘアメイク：<氏名>」、「<氏名> オフィシャルサイト」、
+				// 「映画監督の<氏名>。」、姓だけ字間の空いた「教授  <姓>   <名>」（name_autoimprove_20261223.go。
+				// 2026-12-23 に公開文書 7,528 件の人手確認で実測した見逃し）。
+				{Re: personNamePartySelfIntro20261223Re[0], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNamePartySelfIntro20261223Re[1], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameCopyright20261223Re[0], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameCopyright20261223Re[1], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameByCredit20261223Re[0], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameByCredit20261223Re[1], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameQuotedHonorific20261223Re[0], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameQuotedHonorific20261223Re[1], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameCreditColon20261223Re[0], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameCreditColon20261223Re[1], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameOfficialSite20261223Re[0], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameOfficialSite20261223Re[1], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameOccupation20261223Re[0], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameOccupation20261223Re[1], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameLetterSpacedSurname20261223Re, Base: Medium, Validate: validLetterSpacedSurnameName, ValidateLine: rejectMemorialOrRoleName},
 			},
 		},
 		{

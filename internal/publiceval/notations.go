@@ -133,6 +133,7 @@ var notationCategories = []string{
 	"glued-title-credit-performer-author", // 「<氏名>教授【…】」「<氏名>社長）は」「<氏名>記者の」「<氏名>プロが」「<氏名>先生より」、「出演：<氏名>」「演出：<氏名>＠…」「MC：<氏名> 氏」、「著者　<氏名>」「責任者 <氏名>」「（研究代表者<氏名>）」、「コーディネーター<氏名> 氏」、「初代会長　<氏名>（…）」、「<氏名>（フルート）」「<氏名>（准教授）」、「<氏名> プロフィール」、「<氏名>著」、「<氏名>さんお話会」（陽性）と、「<姓>准教授」「<姓>元監督」「<姓>大蔵大臣」、市の名前 + 市長、大学の略称 + 学長、「追悼・<氏名>」、演じた役の名前、ラベル + 一般語、亡くなった人の生年月日（陰性）
 	"colon-label-list-affil-phone-serial", // 「準備委員長：<氏名>」「旅行業務取扱管理者：<氏名>」「代表者略歴 ： <氏名>」、「監査役（非常勤）　<氏名>」、「チーフアドバイザー　<姓> <名>」、「校 長    <姓>   <名>」、「代表理事 – <姓> <名>」、「<姓> <名>（<省庁名> <課名>）」「<姓> <名>（<地名>支部）」、「選考委員：<氏名>・<氏名>」「（ゲスト：<芸名>、<氏名>）」、同じ番号が 2 回つながった電話番号（陽性）と、ラベル + 一般語・職名・施設名・団体名、違う番号のつながり、年月日時分の版番号・先頭が同じ許可番号の一覧の 12 桁（陰性）
 	"adjacent-cue-credit-kyoto-address",   // 隣の行が職名・氏名のラベル・ローマ字の氏名・読みがなだけの行である氏名だけの行（「教授」の次の行の「<姓> <名>」）、「音楽監督 <氏名>×<…>」「司会　<氏名>」、「担当：<資格名>　<姓>　<名>」、町名の読みがなの括弧をはさんだ住所、京都市の通り名の住所（陽性）と、手がかりの無い氏名だけの行、字間を空けた一般語・地名、ラベル + 一般語、文の中の通り名（陰性）
+	"party-copyright-byline-phone-space",  // 「<会派>の<氏名>です」、「©<氏名>・」「Photos by <氏名>」、「「<氏名>」さん」、「ヘアメイク：<氏名>」、「<氏名> オフィシャルサイト」、「映画監督の<氏名>。」、姓だけ字間の空いた氏名、区切りに空白・中黒の入った電話番号、「0120-<4 桁>-<2 桁>」、「（アット）」のアドレス、「<日付>生/」「<日付>、<地名>生まれ」（陽性）と、同じ手がかりの後ろの一般語・団体名、「<地名>教区長」、書誌 URL の 14 桁、発信元の説明がついた 10 桁の電話番号（陰性）
 }
 
 type notationCase struct {
@@ -2442,6 +2443,49 @@ func notationSpecs() []notationCase {
 	neg(acn, "京都市下京区の架空通を西入した先の会場で100人が参加")
 	neg(acn, "架空県架空市の人口（じんこう）は12-3月に減った")
 	neg(acn, "京都市架空区架空通架空下る架空町123")
+
+	// 2026-12-23: 会派の名乗り、権利表記・署名、かぎ括弧 + 敬称、制作スタッフ、公式サイトの題名、
+	// 「<職業>の<氏名>。」、姓だけ字間の空いた氏名、区切りに空白・中黒の入った電話番号、「（アット）」のアドレス、
+	// 「<日付>生/」「<日付>、<地名>生まれ」
+	const pcb = "party-copyright-byline-phone-space"
+	pos(pcb, role, "○佐藤委員 架空党の"+full(0, "")+"です。")
+	pos(pcb, role, "架空党・新架空の会の"+full(1, " ")+"でございます。")
+	pos(pcb, role, "©"+full(2, "")+"・架空社／架空製作委員会")
+	pos(pcb, role, "Copyright © 2024 "+full(3, " ")+" All Rights Reserved.")
+	pos(pcb, role, "Photos by "+full(4, ""))
+	pos(pcb, role, "Text by "+full(5, " ")+"(Kakuu)")
+	pos(pcb, role, "司会は女優の「"+full(0, "")+"」さんです。")
+	pos(pcb, role, "原作の「"+full(1, " ")+"」先生を迎える講座")
+	pos(pcb, role, "ヘアメイク："+full(2, ""))
+	pos(pcb, role, "ブックデザイン："+full(3, ""))
+	pos(pcb, role, "表紙イラスト: "+full(4, " "))
+	pos(pcb, role, full(5, "")+" オフィシャルサイト")
+	pos(pcb, role, full(0, "")+"公式ブログ")
+	pos(pcb, role, "監修は、映画監督の"+full(3, "")+"。")
+	pos(pcb, role, "落語家の"+full(4, "")+"さん取材")
+	pos(pcb, role, "架空大学・教授                高 橋      健太")       // jp-pii-detector:ignore（合成ケース。架空の氏名）
+	pos(pcb, "jp-phone-number", "TEL:045- 000- 1234")          // jp-pii-detector:ignore（合成ケース。架空の番号）
+	pos(pcb, "jp-phone-number", "TEL 070 - 0000 - 1234")       // jp-pii-detector:ignore（合成ケース。架空の番号）
+	pos(pcb, "jp-phone-number", "Fax：(03)0000 - 1234")         // jp-pii-detector:ignore（合成ケース。架空の番号）
+	pos(pcb, "jp-phone-number", "TEL 011・000・1234")            // jp-pii-detector:ignore（合成ケース。架空の番号）
+	pos(pcb, "jp-phone-number", "お問合せ：0120-0000-12")           // jp-pii-detector:ignore（合成ケース。架空の番号）
+	pos(pcb, "email-address", "office（アット）kakuu-office.co.jp") // jp-pii-detector:ignore（合成ケース。架空のアドレス）
+	pos(pcb, "jp-birthdate", "1982年1月2日生/架空県出身/B型")            // jp-pii-detector:ignore（合成ケース。架空の日付）
+	pos(pcb, "jp-birthdate", "1995年1月2日、東京都生まれ。")              // jp-pii-detector:ignore（合成ケース。架空の日付）
+	neg(pcb, "架空党の基本政策です。")
+	neg(pcb, "© 架空大学 All Rights Reserved.")
+	neg(pcb, "by 編集部")
+	neg(pcb, "「架空大学」さんとの共同研究")
+	neg(pcb, "デザイン：全面改訂")
+	neg(pcb, "架空市役所 公式サイト")
+	neg(pcb, "三木町公式ホームページ")
+	neg(pcb, "医師の判断。")
+	neg(pcb, "会議の後で宮崎教区長の退任を認めた")
+	neg(pcb, "03 04 05 06 07 08")
+	neg(pcb, "会期 10:00・011・000・1234") // jp-pii-detector:ignore（合成ケース。架空の番号）
+	neg(pcb, "2025年1月2日以降生まれの方")
+	neg(pcb, "p.170. https://hdl.example/2027/kakuu.30000000000004(accessed 02-12)") // jp-pii-detector:ignore（合成ケース。架空の値）
+	negFile(pcb, "hasshinmoto_1.txt", "年金の相談の案内\n0300001234は架空カードの支払い窓口｜SMSの確認\n")   // jp-pii-detector:ignore（合成ケース。架空の番号）
 	return out
 }
 
