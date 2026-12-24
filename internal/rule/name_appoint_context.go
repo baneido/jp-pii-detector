@@ -82,7 +82,7 @@ func validHeadSpacedName(v string) bool {
 }
 
 // kaigoProviderLabelRe は値の直前（県名などを挟んでもよい）の「指定番号」「事業所番号」。
-var kaigoProviderLabelRe = regexp.MustCompile(`(?:指定番号|事業所番号|事業者番号)[ :：]{0,3}[` + kanji + katakana + `ー]{0,6}[ ]{0,2}$`)
+var kaigoProviderLabelRe = regexp.MustCompile(`(?:指定番号|事業所番号|事業者番号)[ :：]{0,20}[` + kanji + katakana + `ー]{0,6}[ ]{0,10}$`)
 
 // rejectKaigoProviderNumber は「介護保険指定番号 <県名> <10 桁> 号」のように、値の直前のラベルが事業所の
 // 指定番号である形を棄却する（2026-11-25 に病院の重要事項説明書で実測した jp-kaigo-insurance の偽陽性。

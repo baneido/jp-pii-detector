@@ -152,8 +152,9 @@ func BirthDeathLine(line string) bool {
 	return utf8.RuneCountInString(line) <= 80 && birthDeathLineRe.MatchString(line)
 }
 
-// horseProfileRe は競走馬・引退馬の紹介の欄（「セン馬」「毛色」）。人のプロフィールには無い。
-var horseProfileRe = regexp.MustCompile(`^[ \t]*(?:セン馬|せん馬|騸馬|牡馬|牝馬|毛色)[ \t]*$`)
+// horseProfileRe は競走馬・引退馬の紹介の欄（「セン馬」「毛色」）。人のプロフィールには無い。2026-12-24 に牧場の
+// 紹介「繁殖牝馬／<日付>生まれ／牝」で jp-birthdate の偽陽性として実測し、「繁殖牝馬」「種牡馬」を加えた。
+var horseProfileRe = regexp.MustCompile(`^[ \t]*(?:セン馬|せん馬|騸馬|牡馬|牝馬|繁殖牝馬|種牡馬|毛色)[ \t]*$`)
 
 // HorseProfileNear は lines[idx] の前 4 行・後ろ 8 行に、馬の紹介の欄（horseProfileRe）だけの行があるかを返す。
 // 2026-12-15 に引退馬の支援団体のページ「プロフィール／生年月日／<日付>／性別／セン馬／毛色／<毛色>」で

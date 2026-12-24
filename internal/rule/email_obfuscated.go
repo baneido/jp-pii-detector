@@ -23,6 +23,8 @@ var (
 	// 使わないので、置き換えの指示が無くても拾う（2026-11-29 に公開文書 1,469 件の人手確認で、大学・官公庁の
 	// 問い合わせ先の見逃しを実測した）。値の検証は validEmail が「@」に戻して行う。
 	emailBracketAtRe = regexp.MustCompile(`(?:^|[^\p{L}\p{N}._%+-]|\p{Hiragana}|メール|アドレス|宛先|連絡先)([A-Za-z0-9._%+-]+[ 　]?` + bracketAtToken + `[ 　]?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})(?:[^\p{L}\p{N}_%+:-]|[\p{Han}\p{Hiragana}\p{Katakana}]|$)`)
+	// parenATokenRe は「(a)」「[a]」（emailParenA20261224Re。name_autoimprove_20261224.go）。
+	parenATokenRe    = regexp.MustCompile(`[\[(（]a[\])）]`)
 	bracketAtTokenRe = regexp.MustCompile(`[ 　]?` + bracketAtToken + `[ 　]?`)
 )
 
@@ -79,7 +81,7 @@ func HasBracketAtToken(line string) bool {
 		!strings.ContainsAny(line, "]）)］") {
 		return false
 	}
-	return bracketAtTokenRe.MatchString(line)
+	return bracketAtTokenRe.MatchString(line) || parenATokenRe.MatchString(line)
 }
 
 // unobfuscateStarEmail は「@」を含まない値の、置き換えの記号（ちょうど 1 つ）または括弧付きの at を「@」に
@@ -98,6 +100,9 @@ func unobfuscateStarEmail(m string) string {
 	}
 	if strings.Contains(m, "@") {
 		return m
+	}
+	if loc := parenATokenRe.FindStringIndex(m); loc != nil {
+		return m[:loc[0]] + "@" + m[loc[1]:]
 	}
 	sym := obfuscationSymbol(m)
 	if sym == "" {
