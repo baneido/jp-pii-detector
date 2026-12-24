@@ -44,6 +44,8 @@ func TestNameCues20261224(t *testing.T) {
 		// 投稿のタグ・見出し
 		{"配信中 #伊藤直樹 #架空の番組\n", []string{"伊藤直樹"}},       // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		{"【山田太郎】【佐藤 花子】\n", []string{"山田太郎", "佐藤 花子"}}, // jp-pii-detector:ignore（合成ケース。架空の氏名）
+		// 既存のパターンが、事前判定の語に「主宰」が無くて動いていなかった形
+		{"架空の劇団主宰 佐藤花子よりご挨拶 - NEWS\n", []string{"佐藤花子"}}, // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		// 一覧・表・問い合わせ先
 		{"架空学科 教授 鈴木 一郎 13:40 ～ 14:40\n", []string{"鈴木 一郎"}},            // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		{"架空の症例の検討\t呼吸器内科\t田中 美咲\n", []string{"田中 美咲"}},                 // jp-pii-detector:ignore（合成ケース。架空の氏名）
