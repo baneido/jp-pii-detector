@@ -101,13 +101,13 @@ brew install baneido/tap/jp-pii-detect
 ### mise (macOS / Linux)
 
 ```sh
-mise use -g github:baneido/jp-pii-detector@v0.10.1
+mise use -g github:baneido/jp-pii-detector@v0.10.2
 ```
 
 ### Binary (install.sh)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/baneido/jp-pii-detector/v0.10.1/scripts/install.sh | JP_PII_DETECT_VERSION=v0.10.1 sh
+curl -fsSL https://raw.githubusercontent.com/baneido/jp-pii-detector/v0.10.2/scripts/install.sh | JP_PII_DETECT_VERSION=v0.10.2 sh
 ```
 
 Starting with the next release, install.sh installs the Sumi model bundle by default.
@@ -122,7 +122,7 @@ go install github.com/baneido/jp-pii-detector/cmd/jp-pii-detect@latest
 ### Docker
 
 ```sh
-docker run --rm -v "$PWD:/scan" ghcr.io/baneido/jp-pii-detector:v0.10.1
+docker run --rm -v "$PWD:/scan" ghcr.io/baneido/jp-pii-detector:v0.10.2
 ```
 
 ### Sumi model bundle
@@ -163,7 +163,7 @@ jp-pii-detect rules                            # list detection rules
 ```yaml
 repos:
   - repo: https://github.com/baneido/jp-pii-detector
-    rev: v0.10.1
+    rev: v0.10.2
     hooks:
       - id: jp-pii-detect
 ```
@@ -193,10 +193,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: baneido/jp-pii-detector@v0.10.1
+      - uses: baneido/jp-pii-detector@v0.10.2
         with:
           # Pin the jp-pii-detect binary version too
-          version: v0.10.1
+          version: v0.10.2
           args: scan --diff origin/${{ github.base_ref }}...HEAD --format github
 ```
 
