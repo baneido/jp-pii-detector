@@ -27,6 +27,9 @@ const adjacentCueMaxLineBytes = 120
 //   - ローマ字の氏名 2 語だけの行（rule.AdjacentRomajiLineRe。前の行か次の行。どちらかの語がローマ字の姓名辞書にある）
 //   - 読みがな 2 語だけの行（rule.AdjacentKanaLineRe。前の行か次の行）
 //
+// 2026-12-25 に、職業・立場・入社年・英語の肩書きの行（rule.AdjacentWideCueLineRe。前の行か次の行）、「この記事を書いた人」
+// 「講師紹介」などの見出し（rule.AdjacentWideLabelLineRe。前の行）、所属だけの行（rule.AdjacentAffilLineRe。次の行）を足した。
+//
 // 氏名は姓・名とも姓名辞書にあるものだけを報告する（rule.ValidAdjacentCueName。姓・名とも 1 字の並びは採らない）。
 // 氏名だけの行が続く名簿（手がかりの行が無い）は対象にしない（名簿の判定・モデル版の範囲）。ほかの経路がすでに
 // 拾った範囲、ignore マーカーのある行、allowlist の値は足さない。
@@ -93,7 +96,8 @@ func adjacentCueBefore(prev string) bool {
 	if prev == "" {
 		return false
 	}
-	return rule.AdjacentTitleOnlyLineRe.MatchString(prev) || rule.AdjacentNameLabelLineRe.MatchString(prev) || adjacentReadingCue(prev)
+	return rule.AdjacentTitleOnlyLineRe.MatchString(prev) || rule.AdjacentNameLabelLineRe.MatchString(prev) || adjacentReadingCue(prev) ||
+		rule.AdjacentWideCueLineRe.MatchString(prev) || rule.AdjacentWideLabelLineRe.MatchString(prev)
 }
 
 // adjacentCueAfter は次の行が手がかりの行（職名だけ・ローマ字の氏名・読みがな）かを返す。
@@ -101,7 +105,8 @@ func adjacentCueAfter(next string) bool {
 	if next == "" {
 		return false
 	}
-	return rule.AdjacentTitleOnlyLineRe.MatchString(next) || adjacentReadingCue(next)
+	return rule.AdjacentTitleOnlyLineRe.MatchString(next) || adjacentReadingCue(next) ||
+		rule.AdjacentWideCueLineRe.MatchString(next) || rule.AdjacentAffilLineRe.MatchString(next)
 }
 
 // adjacentReadingCue は行全体がローマ字の氏名 2 語か、読みがな 2 語かを返す。
