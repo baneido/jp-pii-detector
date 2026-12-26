@@ -2227,7 +2227,7 @@ func Builtin() []Rule {
 				// rejectDaiGoNumber は古物商許可番号「第<12 桁>号」等の許可・登録番号の棄却
 				// （2026-10-30 14:00 に企業サイトの古物商許可番号で偽陽性を実測した）。
 				{Re: dgNoAlnumHyphen(`\d{12}`), Base: Medium,
-					ValidateLine: allValidateLine(rejectNumericTokenPart, rejectHexDumpGroup, rejectDaiGoNumber, rejectHandleDigits, rejectSerialIDList, rejectZeroLedURLParamID, rejectConsecutiveTwoDigitRun, rejectTimestamp12)},
+					ValidateLine: allValidateLine(rejectNumericTokenPart, rejectHexDumpGroup, rejectDaiGoNumber, rejectHandleDigits, rejectSerialIDList, rejectZeroLedURLParamID, rejectConsecutiveTwoDigitRun, rejectTimestamp12, rejectChinesePhoneLabel)},
 				// 前後にハイフンが続く場合はクレジットカード等の
 				// 4-4-4-4 グループの一部とみなして除外する。
 				{Re: dgNoAlnumHyphen(`\d{4}-\d{4}-\d{4}`), Base: Medium, ValidateLine: rejectTimestampFileName},
@@ -2452,6 +2452,20 @@ func Builtin() []Rule {
 			Validate:          validBareCityAddress,
 			Patterns: []Pattern{
 				{Re: addressBareCityPhone20261225Re, Base: High, ValidateLine: allValidateLine(rejectPublicHousingName, rejectNumberedFacility, rejectAddressReportTitle)},
+				// 「<施設名>(<市><町名><番地>)電話:…」（address_autoimprove_20261226.go）。
+				{Re: addressBareCityParenPhone20261226Re, Base: High, ValidateLine: allValidateLine(rejectPublicHousingName, rejectNumberedFacility, rejectAddressReportTitle)},
+			},
+		},
+		{
+			// 北海道の農村部の、線の番号で書く住所（address_autoimprove_20261226.go）。
+			ID:                "jp-address",
+			Description:       "住所（都道府県〜番地）",
+			Prefilter:         PrefilterDigit,
+			PrefilterLiterals: []string{"北海道"},
+			Context:           []string{"住所", "所在地", "自宅", "address", "居住"},
+			Validate:          dict.MunicipalitySuffixMatch,
+			Patterns: []Pattern{
+				{Re: addressHokkaidoLine20261226Re, Base: High},
 			},
 		},
 		{
@@ -2798,7 +2812,7 @@ func Builtin() []Rule {
 				{Re: regexp.MustCompile(
 					birthdateLabel + birthdateLabelSep +
 						`((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日?)`,
-				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectHorseBirthdate, rejectKyonenAfterDate, rejectDeceasedBirthdate, rejectNonBirthdateDate)},
+				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectHorseBirthdate, rejectKyonenAfterDate, rejectDeceasedBirthdate, rejectNonBirthdateDate, rejectPetOrPostDate)},
 				// 「年」「月」「日」の前後に空白の入った「生年月日   <西暦> 年 <月> 月 <日> 日」（PDF から取り出した
 				// 経歴書の表。2026-12-05 に公開文書 1,446 件の人手確認で実測した見逃し）。空白は 1 つ以上を要求し、
 				// 空白の無い形は上のパターンに任せる（同じ範囲を二重に報告しない）。
@@ -2807,7 +2821,7 @@ func Builtin() []Rule {
 						`((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和)(?:元|\d{1,2}))(?:[ ]+年[ ]*|年[ ]+)\d{1,2}[ ]*月[ ]*\d{1,2}[ ]*日` +
 						`|(?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和)(?:元|\d{1,2}))年\d{1,2}(?:[ ]+月[ ]*|月[ ]+)\d{1,2}[ ]*日` +
 						`|(?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和)(?:元|\d{1,2}))年\d{1,2}月\d{1,2}[ ]+日)`,
-				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectKyonenAfterDate, rejectDeceasedBirthdate, rejectNonBirthdateDate)},
+				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectKyonenAfterDate, rejectDeceasedBirthdate, rejectNonBirthdateDate, rejectPetOrPostDate)},
 				// ラベル直結・区切りなしの 8 桁連結（YYYYMMDD）。DB エクスポート等で
 				// 最頻出の表記。月日のレンジをパターン側で絞り込み、ラベルへの
 				// 直結を必須とすることで、処理日・有効期限など無関係な 8 桁列や、
@@ -2815,7 +2829,7 @@ func Builtin() []Rule {
 				{Re: regexp.MustCompile(
 					birthdateLabel + birthdateLabelSep +
 						`((?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))(?:[^0-9]|$)`,
-				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectKyonenAfterDate, rejectDeceasedBirthdate, rejectNonBirthdateDate)},
+				), Base: Medium, ValidateLine: allValidateLine(rejectOccurrenceDateLabel, rejectKyonenAfterDate, rejectDeceasedBirthdate, rejectNonBirthdateDate, rejectPetOrPostDate)},
 				// 後置ラベル「生まれ」（値→ラベル順で前置ラベルが無いケース。
 				// 実測 FN「1985年1月2日生まれ」相当）。jp-pii-detector:ignore
 				// 上の区切りあり値パターン（第 1 パターン）の捕捉本体をそのまま
@@ -2823,23 +2837,23 @@ func Builtin() []Rule {
 				// 必須とする。区切りなし8桁の後置ラベル形は実測未確認のため対象外。
 				{Re: regexp.MustCompile(
 					`(?:^|[^0-9])((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日?)生まれ`,
-				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate, rejectDeceasedBirthdate, rejectNonBirthdateDate)},
+				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate, rejectDeceasedBirthdate, rejectNonBirthdateDate, rejectPetOrPostDate)},
 				// 地の文で区切りが助詞「は」の形（「生年月日は1980年1月29日、」）。 jp-pii-detector:ignore
 				// 案内文の「生年月日は平成17年4月2日から」「〜以前の方」のような対象期間の
 				// 端も同じ形になるため、後置ラベルのパターンと同じ範囲・記入例の棄却を掛ける。
 				{Re: regexp.MustCompile(
 					birthdateLabel + `\s*は\s*` +
 						`((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日?)`,
-				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate, rejectDeceasedBirthdate, rejectNonBirthdateDate)},
+				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate, rejectDeceasedBirthdate, rejectNonBirthdateDate, rejectPetOrPostDate)},
 				// 後置ラベル「生」（「泉 悠晴氏（昭和44年2月26日生、55歳）」の略記）。 jp-pii-detector:ignore
 				// 「日生命」「日生産」のような語の一部を拾わないよう、「生」の直後は
 				// 読点・括弧・空白・行末に限り、日付は「日」で終わる形だけを受ける。
 				{Re: regexp.MustCompile(
 					`(?:^|[^0-9])((?:(?:19|20)\d{2}|(?:明治|大正|昭和|平成|令和|[MTSHRmtshr])(?:元|\d{1,2}))[年/.-]\d{1,2}[月/.-]\d{1,2}日)生(?:[、,)）\s/・]|$)`,
-				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate, rejectDeceasedBirthdate, rejectNonBirthdateDate)},
+				), Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate, rejectDeceasedBirthdate, rejectNonBirthdateDate, rejectPetOrPostDate)},
 				// 「<年月日>、<地名>生まれ」（name_autoimprove_20261223.go。2026-12-23 に公開文書 7,528 件の人手確認で
 				// 実測した見逃し）。
-				{Re: birthdatePlace20261223Re, Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate, rejectDeceasedBirthdate, rejectNonBirthdateDate)},
+				{Re: birthdatePlace20261223Re, Base: Medium, ValidateLine: allValidateLine(rejectBirthdateRangeOrExample, rejectKyonenAfterDate, rejectDeceasedBirthdate, rejectNonBirthdateDate, rejectPetOrPostDate)},
 			},
 		},
 		{
@@ -3739,6 +3753,63 @@ func Builtin() []Rule {
 				{Re: personNameReading20261225Re[1], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
 				{Re: personNameRomajiAfter20261225Re[0], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: allValidateLine(rejectMemorialOrRoleName, requireRomajiAfter)},
 				{Re: personNameRomajiAfter20261225Re[1], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: allValidateLine(rejectMemorialOrRoleName, requireRomajiAfter)},
+			},
+		},
+		{
+			// 2026-12-26 に足した氏名の形（name_autoimprove_20261226.go）。1 つ目は職業・役職・催し・配役の語が手がかりの形。
+			ID:                "person-name-role-label",
+			Description:       "氏名（担当者・宛名ラベル付き）",
+			Prefilter:         PrefilterCJK,
+			PrefilterLiterals: []string{"シェフ", "トレーナー", "ガバナー", "オーナー", "パティシエ", "さんで", "氏", "の", "・", "演じる", "監督は", "主演は", "脚本は", "演出は", "講師は", "ゲストは", "司会は", "役", "トーク", "サイン会", "リサイタル", "個展", "ライブ", "バースデー", "ディナーショー", "カルテット", "BD20", "公演", "理事", "長", "取締役"},
+			Validate:          notPlaceholderName,
+			Patterns: []Pattern{
+				{Re: personNameShop20261226Re[0], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameShop20261226Re[1], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameOccupationOf20261226Re[0], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameOccupationOf20261226Re[1], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameOccupationDot20261226Re[0], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialTopic},
+				{Re: personNameOccupationDot20261226Re[1], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialTopic},
+				{Re: personNamePartyIntro20261226Re[0], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNamePartyIntro20261226Re[1], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameActs20261226Re[0], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameActs20261226Re[1], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameTopicLabel20261226Re[0], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameTopicLabel20261226Re[1], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameCastParen20261226Re[0], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameCastParen20261226Re[1], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameEvent20261226Re[0], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialTopic},
+				{Re: personNameEvent20261226Re[1], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialTopic},
+				{Re: personNameViceTitle20261226Re, Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+			},
+		},
+		{
+			// 2 つ目は制作の表示・記事の末尾の括弧・研究室の題名の形。
+			ID:                "person-name-role-label",
+			Description:       "氏名（担当者・宛名ラベル付き）",
+			Prefilter:         PrefilterCJK,
+			PrefilterLiterals: []string{"/", ":", "(事務局", "(文責", "(取材", "(記", "研究室"},
+			Validate:          notPlaceholderName,
+			Patterns: []Pattern{
+				{Re: personNameCreditSlash20261226Re[0], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameCreditSlash20261226Re[1], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameCreditEnglish20261226Re[0], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameCreditEnglish20261226Re[1], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameOfficeParen20261226Re[0], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameOfficeParen20261226Re[1], Base: Medium, Validate: validLongName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameLab20261226Re[0], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameLab20261226Re[1], Base: Medium, Validate: validNonMunicipalityName, ValidateLine: rejectMemorialOrRoleName},
+			},
+		},
+		{
+			// 3 つ目は「<漢字の姓><かなの名>さん」と、会派の名乗りの、名がかなの形。
+			ID:                "person-name-role-label",
+			Description:       "氏名（担当者・宛名ラベル付き）",
+			Prefilter:         PrefilterCJK,
+			PrefilterLiterals: []string{"さん", "先生", "氏", "ちゃん", "選手", "監督", "議員", "です", "でございます", "であります"},
+			Validate:          notPlaceholderName,
+			Patterns: []Pattern{
+				{Re: personNamePartyIntroKana20261226Re, Base: Medium, Validate: validKanaGivenName20261226, ValidateLine: rejectMemorialOrRoleName},
+				{Re: personNameKanaHonorific20261226Re, Base: Medium, Validate: validKanaGivenName20261226, ValidateLine: rejectMemorialTopic},
 			},
 		},
 		{

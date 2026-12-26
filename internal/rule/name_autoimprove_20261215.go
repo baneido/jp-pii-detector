@@ -55,6 +55,9 @@ var personNameFacilityHeadLineRe = regexp.MustCompile(
 // 姓の辞書にあり、残りの 1〜2 字が一般語でも姓でもないこと（「校長 <姓>挨拶」「所長 <姓>支所」は通さない）。
 func validFacilityHeadLineName(v string) bool {
 	v = strings.TrimSpace(v)
+	if isBroadcastOrParkingWord(v) {
+		return false
+	}
 	if !notOrgName(v) || !notPlaceholderName(v) || dict.IsCommonWord(v) {
 		return false
 	}
@@ -104,6 +107,9 @@ var (
 // 氏名を確かめる。姓名辞書の完全分割で、組織名・プレースホルダ・一般語でないこと（空白区切りは validCreditName）。
 func validBareContextName(v string) bool {
 	v = strings.TrimSpace(v)
+	if isBroadcastOrParkingWord(v) {
+		return false
+	}
 	if !notOrgName(v) || !notPlaceholderName(v) || dict.IsCommonWord(v) {
 		return false
 	}

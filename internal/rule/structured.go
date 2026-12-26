@@ -235,6 +235,9 @@ func ValidSectionName(v string) bool {
 	if f := strings.Fields(v); len(f) == 2 && isLetterSpacedWord(f[0], f[1]) {
 		return false
 	}
+	if isBroadcastOrParkingWord(v) {
+		return false
+	}
 	// 自治体名を姓にした記入例（<自治体名> 花子）は実在の個人ではない（2026-11-17 に実測した偽陽性）。
 	if isMunicipalitySampleName(v) {
 		return false
