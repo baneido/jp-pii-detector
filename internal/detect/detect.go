@@ -467,6 +467,9 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	candidates = append(candidates, d.scanAdjacentCueNames(file, lines, candidates)...)
 	// ラベルの無い、区切りで並ぶ氏名の列（autoimprove_20261225.go）。
 	candidates = append(candidates, d.scanDelimitedNameLists(file, lines, candidates)...)
+	// 「<氏名>　　<所属>」の行が続く名簿と、「出演：<氏名>　<氏名>」の列（autoimprove_20261226.go）。
+	candidates = append(candidates, d.scanAffilRosterLines(file, lines, candidates)...)
+	candidates = append(candidates, d.scanLabeledNameLists(file, lines, candidates)...)
 	candidates = append(candidates, d.repeatedNameMentions(file, lines, candidates)...)
 
 	// 隣接行の負コンテキスト（金額・数量・連番 ID 等）で抑制される候補は、
