@@ -1668,6 +1668,9 @@ func notFormWordValue(v string) bool {
 }
 
 func notPlaceholderName(v string) bool {
+	if isIslandOrDepartureWord(v) {
+		return false
+	}
 	v = strings.TrimSpace(v)
 	for _, s := range personNamePlaceholders {
 		if strings.Contains(v, s) {
@@ -2302,6 +2305,8 @@ func Builtin() []Rule {
 			Prefilter:   PrefilterDigit,
 			Patterns: []Pattern{
 				{Re: postalBeforePlace20261224Re, Base: High, Validate: notDummyPostal, ValidateLine: realPlaceAfterPostal},
+				// 〒もラベルも無い「<3 桁>-<4 桁> <都道府県><市区町村>」（name_autoimprove_20261227.go）。
+				{Re: postalBeforePrefecture20261227Re, Base: High, Validate: dict.ValidPostalCode, ValidateLine: realPlaceAfterPostal},
 			},
 		},
 		{
@@ -2598,7 +2603,7 @@ func Builtin() []Rule {
 				// 一部・16 進ダンプ）の棄却（digit_token_guard.go）。
 				// URL の中の識別子（「https://…/<略称>.<14 桁>」。2026-12-23 に論文の注の書誌 URL で実測した偽陽性）も棄却する。
 				{Re: dgNoSlashAlnumHyphen(`\d(?:[- ]?\d){12,18}`), Base: High,
-					ValidateLine: allValidateLine(rejectNumericTokenPart, rejectHexDumpGroup, rejectDigitsInURL)},
+					ValidateLine: allValidateLine(rejectNumericTokenPart, rejectHexDumpGroup, rejectDigitsInURL, rejectProductID)},
 				{Re: dgNoAlnumHyphen(`\d(?:[- ]?\d){0,5}[- ]\d(?:[- ]?\d){6,17}`), Base: High,
 					ValidateLine: allValidateLine(rejectNumericTokenPart, rejectHexDumpGroup)},
 			},
@@ -3811,6 +3816,14 @@ func Builtin() []Rule {
 				{Re: personNamePartyIntroKana20261226Re, Base: Medium, Validate: validKanaGivenName20261226, ValidateLine: rejectMemorialOrRoleName},
 				{Re: personNameKanaHonorific20261226Re, Base: Medium, Validate: validKanaGivenName20261226, ValidateLine: rejectMemorialTopic},
 			},
+		},
+		{
+			// 2026-12-27 に足した、手がかりが弱い氏名の形（name_autoimprove_20261227.go）。
+			ID:          "person-name-role-label",
+			Description: "氏名（担当者・宛名ラベル付き）",
+			Prefilter:   PrefilterCJK,
+			Validate:    notPlaceholderName,
+			Patterns:    weakCueNamePatterns20261227(),
 		},
 		{
 			ID:                "person-name-high-recall",

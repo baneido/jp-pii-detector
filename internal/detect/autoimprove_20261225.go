@@ -48,7 +48,7 @@ func (d *Detector) scanDelimitedNameLists(file string, lines []string, existing 
 		}
 		for _, it := range runs {
 			entity := norm[it[0]:it[1]]
-			if d.allowlisted(entity) {
+			if d.allowlisted(entity) || rule.CharacterBeforeVoiceActor(norm[it[1]:]) {
 				continue
 			}
 			rs := utf8.RuneCountInString(norm[:it[0]])
