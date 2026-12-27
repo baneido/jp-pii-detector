@@ -133,7 +133,7 @@ func (d *Detector) nameSpanFindings(file string, lines []string, spans []nameSpa
 	for _, s := range spans {
 		norm := normalize.Line(strings.TrimRight(lines[s.line], "\r"))
 		entity := norm[s.start:s.end]
-		if d.allowlisted(entity) || d.lineIgnored(lines[s.line]) {
+		if d.allowlisted(entity) || d.lineIgnored(lines[s.line]) || rule.CharacterBeforeVoiceActor(norm[s.end:]) {
 			continue
 		}
 		rs := utf8.RuneCountInString(norm[:s.start])

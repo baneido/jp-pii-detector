@@ -470,6 +470,11 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	// 「<氏名>　　<所属>」の行が続く名簿と、「出演：<氏名>　<氏名>」の列（autoimprove_20261226.go）。
 	candidates = append(candidates, d.scanAffilRosterLines(file, lines, candidates)...)
 	candidates = append(candidates, d.scanLabeledNameLists(file, lines, candidates)...)
+	// 文の中に読点で並ぶ氏名の列（autoimprove_20261227.go）。
+	candidates = append(candidates, d.scanProseNameLists(file, lines, candidates)...)
+	// 判決書の 2 人目以降の代理人と、空白で並ぶ出演者の列（同上）。
+	candidates = append(candidates, d.scanCounselContinuation(file, lines, candidates)...)
+	candidates = append(candidates, d.scanSpacedNameRows(file, lines, candidates)...)
 	candidates = append(candidates, d.repeatedNameMentions(file, lines, candidates)...)
 
 	// 隣接行の負コンテキスト（金額・数量・連番 ID 等）で抑制される候補は、
