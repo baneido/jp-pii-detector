@@ -201,7 +201,7 @@ func TestRecognizeLoneSurnameOnLineIsLow(t *testing.T) {
 		{"文中の姓", "内野から連絡があった。\n", "内野", "high"},
 		{"1 語の行の一部", "亜伊朗\n", "伊朗", "low"},
 		{"番号付きの箇条書き", "12. 野口\n", "野口", "low"},
-		{"句点のない文の行", "会議には山田太郎も出席した\n", "山田太郎", "high"},
+		{"句点のない文の行", "会議には山田太郎も出席した\n", "山田太郎", "high"}, // jp-pii-detector:ignore（合成ケース。架空の氏名）
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := fakeRecognizer(t, tc.text, []fakeSpan{{tc.span, "NAME", 10}})
