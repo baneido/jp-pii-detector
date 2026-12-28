@@ -48,7 +48,7 @@ func TestWeakCueNames20261228(t *testing.T) {
 		{"準決勝　高橋健太くん伊藤直樹くんペアに勝利", "高橋健太"},                   // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		{"架空の罪に問われた鈴木一郎被告の公判", "鈴木一郎"},                      // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		{"田中美咲オフィシャルサイト", "田中美咲"},                           // jp-pii-detector:ignore（合成ケース。架空の氏名）
-		{"毛糸役を佐藤花子、御城役を架空堂が担当", "佐藤花子"},                     // jp-pii-detector:ignore（合成ケース。架空の氏名）
+		{"架空役を佐藤花子、別の役を架空堂が担当", "佐藤花子"},                     // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		{"左から鈴木一郎さん、佐藤さくらさん、高橋健太さん", "佐藤さくら"},               // jp-pii-detector:ignore（合成ケース。架空の氏名）
 	} {
 		got := ruleMatches(d, "f.txt", tt.text+"\n", "person-name-role-label")

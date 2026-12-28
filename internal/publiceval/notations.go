@@ -2695,7 +2695,7 @@ func notationSpecs() []notationCase {
 	pos(hcl, role, "当　999　"+full(2, "　")+"　65　無前")
 	pos(hcl, role, "架空の罪に問われた"+full(2, "")+"被告の公判")
 	pos(hcl, role, full(4, "")+"オフィシャルサイト")
-	pos(hcl, role, "毛糸役を"+full(1, "")+"、御城役を架空堂が担当")
+	pos(hcl, role, "架空役を"+full(1, "")+"、別の役を架空堂が担当")
 	posFile(hcl, pn, "lineup_1.txt", "GK\n1 "+full(2, "")+"\nDF\n4 "+full(3, "")+"\n7 マイケル・カクウ\n35 "+full(5, "")+"\n")
 	pos(hcl, "jp-phone-number", "電話: 03 0000 0000") // jp-pii-detector:ignore（合成ケース。架空の番号）
 	pos(hcl, "jp-address", "会場は東京都千代田区架空町999です。")   // jp-pii-detector:ignore（合成ケース。架空の番地）
