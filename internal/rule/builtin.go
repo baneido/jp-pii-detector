@@ -1668,7 +1668,7 @@ func notFormWordValue(v string) bool {
 }
 
 func notPlaceholderName(v string) bool {
-	if isIslandOrDepartureWord(v) {
+	if isIslandOrDepartureWord(v) || isAreaOrDistanceWord(v) {
 		return false
 	}
 	v = strings.TrimSpace(v)
@@ -2107,7 +2107,7 @@ func phoneRules() []Rule {
 		{
 			// ラベルの後ろの、区切りに空白・中黒が入った番号と、フリーダイヤルの 4-4-2 の区切り
 			// （name_autoimprove_20261223.go。2026-12-23 に公開文書 7,528 件の人手確認で実測した見逃し）。
-			literals: []string{"- ", " -", "・", "(", "0120-"},
+			literals: []string{"- ", " -", "・", "(", "0120-", " "},
 			patterns: []Pattern{
 				{Re: phoneSpacedLabeled20261223Re, Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly},
 				{Re: phoneTollFree42Of20261223Re, Base: Medium, NegativeContextMode: NegativeContextAdjacentLabelOnly},
@@ -2472,6 +2472,16 @@ func Builtin() []Rule {
 			Patterns: []Pattern{
 				{Re: addressHokkaidoLine20261226Re, Base: High},
 			},
+		},
+		{
+			// 文の中の「<都道府県><市><町名><番地>です」（name_autoimprove_20261228.go）。
+			ID:                "jp-address",
+			Description:       "住所（都道府県〜番地）",
+			Prefilter:         PrefilterDigit,
+			PrefilterLiterals: []string{"です", "にて", "にある", "に所在", "にあり"},
+			Context:           []string{"住所", "所在地", "自宅", "address", "居住"},
+			Validate:          dict.MunicipalitySuffixMatch,
+			Patterns:          []Pattern{{Re: addressSentence20261228Re, Base: High}},
 		},
 		{
 			ID:          "jp-address-high-recall",
@@ -3824,6 +3834,14 @@ func Builtin() []Rule {
 			Prefilter:   PrefilterCJK,
 			Validate:    notPlaceholderName,
 			Patterns:    weakCueNamePatterns20261227(),
+		},
+		{
+			// 2026-12-28 に足した、手がかりが弱い氏名の形（name_autoimprove_20261228.go）。
+			ID:          "person-name-role-label",
+			Description: "氏名（担当者・宛名ラベル付き）",
+			Prefilter:   PrefilterCJK,
+			Validate:    notPlaceholderName,
+			Patterns:    weakCueNamePatterns20261228(),
 		},
 		{
 			ID:                "person-name-high-recall",

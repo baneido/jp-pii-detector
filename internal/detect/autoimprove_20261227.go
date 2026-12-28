@@ -75,7 +75,9 @@ func proseNameRuns(norm string) [][2]int {
 		// 2 人だけの並びは、「<氏名>・<氏名>が」のように文につながり、どちらも厳しい条件に通るときだけ。
 		pair := tail && len(names) == 2 && shaped == 2 && rule.ValidStrictName(norm[names[0][0]:names[0][1]]) &&
 			rule.ValidStrictName(norm[names[1][0]:names[1][1]])
-		if pair || len(names) >= proseListMinNames && long >= 2 && len(names)*10 >= shaped*6 {
+		// 3 人だけの並びは、全員が辞書に通り、文につながるなら 4 字以上が 1 人でもよい（2026-12-28 の実測）。
+		trio := tail && len(names) == 3 && shaped == 3 && long >= 1
+		if pair || trio || len(names) >= proseListMinNames && long >= 2 && len(names)*10 >= shaped*6 {
 			out = append(out, names...)
 		}
 		names, shaped, long, tail = nil, 0, 0, false

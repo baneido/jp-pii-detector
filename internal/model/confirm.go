@@ -490,7 +490,7 @@ func loneWord(runes []rune, lineStart, ps, pe int) (string, bool) {
 			return "", false
 		}
 	}
-	// 句点のない文の行（「会議には山田太郎も出席した」）を 1 語と見なさないよう、語の一覧の
+	// 句点のない文の行（「会議には山田太郎も出席した」）を 1 語と見なさないよう、語の一覧の jp-pii-detector:ignore（架空の氏名）
 	// 行として扱うのは、スパンが行の全体か、6 文字以下の語に限る。
 	if i >= end || (end-i > 6 && (i != ps || end != pe)) {
 		return "", false
