@@ -23,7 +23,7 @@ jobs:
     permissions:
       contents: write # GitHub Release の作成とアセットのアップロード、v0 タグの付け替えに必要
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # 認証情報を作業ツリーに残さない（gh は GH_TOKEN を使うため不要）
           persist-credentials: false
@@ -100,7 +100,7 @@ jobs:
       IMAGE: ghcr.io/baneido/jp-pii-detector
       TAG: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # push には github.token を docker login で使うため checkout の認証情報は残さない
           persist-credentials: false
@@ -132,7 +132,7 @@ jobs:
     permissions:
       contents: read # 自リポジトリのテンプレート取得のみ。tap への push は TAP_TOKEN を使う
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # tap の push には TAP_TOKEN を使うため checkout の認証情報は残さない
           persist-credentials: false
@@ -200,7 +200,7 @@ jobs:
       contents: write # docs 更新ブランチの push に必要
       pull-requests: write # docs バージョン更新 PR の作成に必要
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # push / PR 作成には github.token を使うため checkout の認証情報は残さない
           persist-credentials: false
