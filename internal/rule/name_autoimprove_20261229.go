@@ -215,7 +215,7 @@ var (
 	// personNameCreditColon20261229Re は記事・作品のスタッフ欄の「声:<氏名>」「編集部:<氏名>」。
 	personNameCreditColon20261229Re = `(?:^|[^` + kanji + `])(?:` + creditLabels20261229 + `)[ ]?[:/=●・][ ]?(%s)[ ]*(?:$|` + notJP20261220 + `)`
 	// personNameKatakanaReading20261229Re は「<氏名>(<セイ> <メイ>)」。読みが空白で 2 つに分かれているものだけを採る。
-	personNameKatakanaReading20261229Re = regexp.MustCompile(`(?:^|[^` + kanji + `])([` + kanji + `]{3,6})[ ]?\([ァ-ヶー]{2,6}[ ][ァ-ヶー]{2,6}\)`)
+	personNameKatakanaReading20261229Re = regexp.MustCompile(`(?:\d位|^|[^` + kanji + `])([` + kanji + `]{3,6})[ ]?\([ァ-ヶー]{2,6}[ ][ァ-ヶー]{2,6}\)`)
 	// personNameBy20261229Re は記事の題名の末尾の署名「<題名> by<氏名>」。
 	personNameBy20261229Re = `(?:^|[^A-Za-z])[Bb][Yy][ ]?(%s)[ ]*(?:$|` + notJP20261220 + `)`
 	// personNameStaffParen20261229Re は「<氏名>(<媒体名>副編集長)」「<姓> <名>(<読みがな> マネージャー)」。

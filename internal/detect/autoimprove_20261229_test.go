@@ -61,7 +61,7 @@ func TestBylineAndCreditNames20261229(t *testing.T) {
 		{"《佐藤 花子》\n", "佐藤 花子"},                          // jp-pii-detector:ignore（合成ケース。架空の署名）
 		{"鈴木一郎\nIchiro SUZUKI\n", "鈴木一郎"},               // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		{"【第１位】\n田中美咲\n", "田中美咲"},                       // jp-pii-detector:ignore（合成ケース。架空の氏名）
-		{"架空の5位 高橋永翔(タカハシ エイト)投手\n", "高橋永翔"},            // jp-pii-detector:ignore（合成ケース。架空の氏名）
+		{"架空の5位高橋永翔(タカハシ エイト)投手\n", "高橋永翔"},            // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		{"声：鈴木一郎\n", "鈴木一郎"},                            // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		{"編集部：伊藤直樹\n", "伊藤直樹"},                          // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		{"文＝田中美咲　イラスト＝架空堂\n", "田中美咲"},                   // jp-pii-detector:ignore（合成ケース。架空の氏名）
