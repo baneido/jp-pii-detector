@@ -17,9 +17,9 @@ var (
 	StrictNameTokenRe = regexp.MustCompile(nameSpaced20261220 + `|[` + kanji + `]+`)
 
 	// uncuedPlaceAfterRe は、値が町名・計画の名前の一部だと分かる直後の文字（「松が丘」「<市名>未来ビジョン」）。
-	uncuedPlaceAfterRe = regexp.MustCompile(`^(?:が丘|ヶ|ケ丘|の(?:内|里|丘|台)|ビジョン|プラン|プロジェクト|スタジアム|ダム|インター|バイパス)`)
+	uncuedPlaceAfterRe = regexp.MustCompile(`^(?:が丘|ヶ|ケ丘|の(?:内|里|丘|台)|ビジョン|プラン|プロジェクト|スタジアム|[大小]?ホール|ダム|インター|バイパス)`)
 	// uncuedStopTails は、辞書の姓・名に割れるが、学校・病院の略称である語の末尾。
-	uncuedStopTails = []string{"日大", "東大", "厚生", "医大", "総合", "記念", "協会", "書店", "出版", "順"}
+	uncuedStopTails = []string{"日大", "東大", "厚生", "医大", "総合", "記念", "協会", "書店", "出版", "順", "主幹"}
 	// titleAfterNameRe は氏名の直後に続く肩書き。
 	titleAfterNameRe = regexp.MustCompile(`^(?:代表取締役|代表理事|[` + kanji + `]{0,6}(?:部|課|室|局|所|署|校|院|館|園|会|支社|支店|工場|団|隊|組合)長|社長|会長|会頭|市長|町長|村長|知事|議長|議員|准?教授|助教|選手|監督|投手|捕手|主将|被告|容疑者|理事|委員|騎手|棋士|名人|竜王|[一二三四五六七八九]段)$`)
 	// kanaNameAfterRe はかなの名の直後。

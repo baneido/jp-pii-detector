@@ -54,4 +54,5 @@ var deceasedPersons20261229 = map[string]bool{
 	"古今亭志ん生": true, "立川談志": true, "大橋巨泉": true, "上岡龍太郎": true, "平塚雷鳥": true, "市川房枝": true, "与謝野晶子": true, "樋口一葉": true,
 	"伊藤野枝": true, "幸徳秋水": true, "吉野作造": true, "美濃部達吉": true, "丸山眞男": true, "丸山真男": true, "梅棹忠夫": true, "網野善彦": true,
 	"宮本常一": true, "日野原重明": true, "緒方貞子": true, "杉原千畝": true, "新渡戸稲造": true, "山極勝三郎": true, "荻野久作": true, "後藤新平": true,
+	"吉原治良": true, "曽野綾子": true, "富田砕花": true, "川島雄三": true, "高松悟峰": true, "逸見直造": true,
 }
