@@ -19,7 +19,7 @@ var (
 	// uncuedPlaceAfterRe は、値が町名・計画の名前の一部だと分かる直後の文字（「松が丘」「<市名>未来ビジョン」）。
 	uncuedPlaceAfterRe = regexp.MustCompile(`^(?:が丘|ヶ|ケ丘|の(?:内|里|丘|台)|ビジョン|プラン|プロジェクト|スタジアム|[大小]?ホール|ダム|インター|バイパス)`)
 	// uncuedStopTails は、辞書の姓・名に割れるが、学校・病院の略称である語の末尾。
-	uncuedStopTails = []string{"日大", "東大", "厚生", "医大", "総合", "記念", "協会", "書店", "出版", "順", "主幹"}
+	uncuedStopTails = []string{"日大", "東大", "厚生", "医大", "総合", "記念", "協会", "書店", "出版", "順", "主幹", "書", "行政"}
 	// titleAfterNameRe は氏名の直後に続く肩書き。
 	titleAfterNameRe = regexp.MustCompile(`^(?:代表取締役|代表理事|[` + kanji + `]{0,6}(?:部|課|室|局|所|署|校|院|館|園|会|支社|支店|工場|団|隊|組合)長|社長|会長|会頭|市長|町長|村長|知事|議長|議員|准?教授|助教|選手|監督|投手|捕手|主将|被告|容疑者|理事|委員|騎手|棋士|名人|竜王|[一二三四五六七八九]段)$`)
 	// kanaNameAfterRe はかなの名の直後。
@@ -150,6 +150,13 @@ func ValidUncuedName(v string) bool {
 		return false
 	}
 	if hasAnySuffix(v, uncuedStopTails) || strings.HasPrefix(v, "妻") {
+		return false
+	}
+	// 「本同意書」「当営業所」のような、「本・当・同・各・両・全・新・旧 + 一般語」と、値の全体が一般語のもの。
+	if dict.IsCommonWord(v) {
+		return false
+	}
+	if head, size := utf8.DecodeRuneInString(v); strings.ContainsRune("本当同各両全新旧", head) && dict.IsCommonWord(v[size:]) {
 		return false
 	}
 	// 「<姓> 等」「<姓> 他」は姓だけの例示。「<記入例の定番の氏名>」は、手がかりが無ければ記入例の説明の文とみなす。

@@ -2754,6 +2754,8 @@ func notationSpecs() []notationCase {
 	negFile(ubs, "prose_neg_6.txt", "架空大学助手、一橋大学助教授、架空大学客員研究員を経て現職となり今に至る"+"\n")
 	negFile(ubs, "prose_neg_7.txt", "収納スペースが豊富なお部屋ですので、架空の街でゆったりとお過ごしいただけます"+"\n")
 	negFile(ubs, "prose_neg_8.txt", "架空製薬 架空自動車 架空銀行 架空不動産 架空食品 架空電機 架空建設"+"\n")
+	negFile(ubs, "prose_neg_9.txt", "本同意書は、架空の検査および治療の内容をご理解いただくためのものです\n")
+	negFile(ubs, "prose_neg_10.txt", "本契約は、雇用主である北都行政センターと従業員が結ぶ架空の契約です\n")
 	negFile(ubs, "synopsis_1.txt", "あらすじを紹介します\n主人公が旅に出る\n架空の学校で働く"+full(1, "")+"は、転校してきた少年と出会うことになる\n")
 	negFile(ubs, "heading_1.txt", "お知らせ\n"+full(1, "")+"\n新着情報の一覧\n")
 	negFile(ubs, "heading_2.txt", "架空の記事の題名\n年末年始\n2026年12月29日\n")
