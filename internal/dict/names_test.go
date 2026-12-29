@@ -408,7 +408,7 @@ func TestMatchPersonNameFullNameSplit(t *testing.T) {
 
 // TestNameVariantFolding は、NFKC でも新字体へ統合されない人名の異体字（﨑・髙・𠮷）を
 // 照合キーでだけ畳み、辞書（新字体で収録）と一致させることを固定する。
-// ダミーの姓名（山﨑 花子・髙橋 太郎）のみ。
+// ダミーの姓名（山﨑 花子・髙橋 太郎）のみ。jp-pii-detector:ignore（架空の氏名）
 func TestNameVariantFolding(t *testing.T) {
 	for _, s := range []string{"山﨑", "髙橋", "𠮷田"} {
 		if !IsSurname(s) {

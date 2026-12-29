@@ -19,7 +19,7 @@ var (
 	// uncuedPlaceAfterRe は、値が町名・計画の名前の一部だと分かる直後の文字（「松が丘」「<市名>未来ビジョン」）。
 	uncuedPlaceAfterRe = regexp.MustCompile(`^(?:が丘|ヶ|ケ丘|の(?:内|里|丘|台)|ビジョン|プラン|プロジェクト|スタジアム|ダム|インター|バイパス)`)
 	// uncuedStopTails は、辞書の姓・名に割れるが、学校・病院の略称である語の末尾。
-	uncuedStopTails = []string{"日大", "東大", "厚生", "医大", "総合", "記念", "協会", "書店", "出版"}
+	uncuedStopTails = []string{"日大", "東大", "厚生", "医大", "総合", "記念", "協会", "書店", "出版", "順"}
 	// titleAfterNameRe は氏名の直後に続く肩書き。
 	titleAfterNameRe = regexp.MustCompile(`^(?:代表取締役|代表理事|[` + kanji + `]{0,6}(?:部|課|室|局|所|署|校|院|館|園|会|支社|支店|工場|団|隊|組合)長|社長|会長|会頭|市長|町長|村長|知事|議長|議員|准?教授|助教|選手|監督|投手|捕手|主将|被告|容疑者|理事|委員|騎手|棋士|名人|竜王|[一二三四五六七八九]段)$`)
 	// kanaNameAfterRe はかなの名の直後。
@@ -152,12 +152,24 @@ func ValidUncuedName(v string) bool {
 	if hasAnySuffix(v, uncuedStopTails) || strings.HasPrefix(v, "妻") {
 		return false
 	}
+	// 「<姓> 等」「<姓> 他」は姓だけの例示。「<記入例の定番の氏名>」は、手がかりが無ければ記入例の説明の文とみなす。
+	if _, given, ok := strings.Cut(v, " "); ok && uncuedEtcWords[given] {
+		return false
+	}
+	if sampleFormNames[strings.ReplaceAll(v, " ", "")] {
+		return false
+	}
 	// 町名の一覧と同じ綴り（「<町名>」「<通り名>」）は氏名とみなさない。
 	if l, ok := dict.TownPrefixMatch(v); ok && l == len(v) {
 		return false
 	}
 	return true
 }
+
+var (
+	uncuedEtcWords  = map[string]bool{"等": true, "他": true, "外": true, "氏": true, "様": true, "殿": true, "著": true, "編": true, "作": true, "画": true, "選": true}
+	sampleFormNames = map[string]bool{"山田太郎": true, "山田花子": true, "山田一郎": true, "日本太郎": true, "日本花子": true, "東京太郎": true, "東京花子": true}
+)
 
 // uncuedNameContext は値の前後と行全体が、生存する個人の氏名として読めるかを返す。氏名だけの行は、これまでどおり報告しない。
 func uncuedNameContext(norm string, s, e int) bool {
@@ -222,22 +234,42 @@ var (
 	personNameStaffParen20261229Re = nameHead20261224 + `(%s)[ ]?\([^()]{0,24}(?:編集長|編集者|記者|マネージャー|主将|主務|副将)\)`
 )
 
-// staffCreditPatterns20261229 は、スタッフ欄・署名の氏名のパターン。
-func staffCreditPatterns20261229() []Pattern {
-	var out []Pattern
-	for _, tmpl := range []string{personNameCreditColon20261229Re, personNameBy20261229Re, personNameStaffParen20261229Re} {
+// staffCreditRules20261229 は、スタッフ欄・署名の氏名のルール。必要な語がある行だけで正規表現を試すよう、手がかりごとに分ける。
+func staffCreditRules20261229() []Rule {
+	forms := func(tmpl string) []Pattern {
+		var out []Pattern
 		for _, form := range []string{nameSpaced20261220, nameLong20261227} {
 			out = append(out, Pattern{Re: regexp.MustCompile(strings.Replace(tmpl, "%s", form, 1)), Base: Medium, Validate: strictName20261228, ValidateLine: rejectRoleplayContext})
 		}
-		out = append(out, Pattern{Re: regexp.MustCompile(strings.Replace(tmpl, "%s", nameKanaGiven20261226, 1)), Base: Medium, Validate: validKanaGivenName20261226, ValidateLine: rejectRoleplayContext})
+		return append(out, Pattern{Re: regexp.MustCompile(strings.Replace(tmpl, "%s", nameKanaGiven20261226, 1)), Base: Medium, Validate: validKanaGivenName20261226, ValidateLine: rejectRoleplayContext})
 	}
-	for _, src := range []string{
-		`(?:^|[^` + kanji + `])(?:` + creditLabels20261229 + `)[ ]?[:/=●][ ]?([` + kanji + `]{3})[ ]*(?:$|` + notJP20261220 + `)`,
-		`[のはがとやでに、。・]([` + kanji + `]{3})(?:さん|選手|監督)[がのをにはもとや、。]`,
+	short := func(src string) Pattern {
+		return Pattern{Re: regexp.MustCompile(src), Base: Medium, Validate: validShortStrictName, ValidateLine: rejectRoleplayContext}
+	}
+	var out []Rule
+	for _, g := range []struct {
+		literals []string
+		patterns []Pattern
+	}{
+		{
+			strings.Split(strings.ReplaceAll(creditLabels20261229, "?", ""), "|"),
+			append(forms(personNameCreditColon20261229Re), short(`(?:^|[^`+kanji+`])(?:`+creditLabels20261229+`)[ ]?[:/=●][ ]?([`+kanji+`]{3})[ ]*(?:$|`+notJP20261220+`)`)),
+		},
+		{[]string{"by", "By", "BY", "bY"}, forms(personNameBy20261229Re)},
+		{[]string{"編集長", "編集者", "記者", "マネージャー", "主将", "主務", "副将"}, forms(personNameStaffParen20261229Re)},
+		{[]string{"さん", "選手", "監督"}, []Pattern{short(`[のはがとやでに、。・]([` + kanji + `]{3})(?:さん|選手|監督)[がのをにはもとや、。]`)}},
+		{[]string{"("}, []Pattern{{Re: personNameKatakanaReading20261229Re, Base: Medium, Validate: validReadingName, ValidateLine: rejectRoleplayContext}}},
 	} {
-		out = append(out, Pattern{Re: regexp.MustCompile(src), Base: Medium, Validate: validShortStrictName, ValidateLine: rejectRoleplayContext})
+		out = append(out, Rule{
+			ID:                "person-name-role-label",
+			Description:       "氏名（担当者・宛名ラベル付き）",
+			Prefilter:         PrefilterCJK,
+			PrefilterLiterals: g.literals,
+			Validate:          notPlaceholderName,
+			Patterns:          g.patterns,
+		})
 	}
-	return append(out, Pattern{Re: personNameKatakanaReading20261229Re, Base: Medium, Validate: validReadingName, ValidateLine: rejectRoleplayContext})
+	return out
 }
 
 // validReadingName は、読みの括弧が続く氏名を確かめる。読みが強い手がかりなので、姓だけ辞書にあればよい（一般語・組織名は採らない）。

@@ -3844,14 +3844,6 @@ func Builtin() []Rule {
 			Patterns:    weakCueNamePatterns20261228(),
 		},
 		{
-			// 2026-12-29 に足した、スタッフ欄・署名の氏名（name_autoimprove_20261229.go）。
-			ID:          "person-name-role-label",
-			Description: "氏名（担当者・宛名ラベル付き）",
-			Prefilter:   PrefilterCJK,
-			Validate:    notPlaceholderName,
-			Patterns:    staffCreditPatterns20261229(),
-		},
-		{
 			ID:                "person-name-high-recall",
 			Description:       "氏名（敬称アンカー付き・高再現率）",
 			Prefilter:         PrefilterCJK,
@@ -4003,6 +3995,8 @@ func Builtin() []Rule {
 			},
 		},
 	}...)
+	// スタッフ欄・署名の氏名（name_autoimprove_20261229.go）。
+	rules = append(rules, staffCreditRules20261229()...)
 	// 数字列ルールに共通の周辺文脈ガード（小数・16 進トークン・URL の ID・
 	// Firebase アプリ ID）を合成する（numeric_context_guard.go）。
 	return withNumericContextGuard(rules)
