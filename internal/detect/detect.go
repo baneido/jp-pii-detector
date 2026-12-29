@@ -479,6 +479,8 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	candidates = append(candidates, d.scanNumberedLineups(file, lines, candidates)...)
 	// 選手の一覧の表、空白で並ぶ氏名の長い列、手がかりの無い、辞書で厳密に確かめられる氏名（autoimprove_20261229.go）。
 	candidates = append(candidates, d.scanSquadTables(file, lines, candidates)...)
+	candidates = append(candidates, d.scanTabNameColumns(file, lines, candidates)...)
+	candidates = append(candidates, d.scanParenRosters(file, lines, candidates)...)
 	candidates = append(candidates, d.scanDenseNameRows(file, lines, candidates)...)
 	candidates = append(candidates, d.scanUncuedStrictNames(file, lines, candidates)...)
 	candidates = append(candidates, d.repeatedNameMentions(file, lines, candidates)...)
