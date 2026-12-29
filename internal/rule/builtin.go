@@ -3995,6 +3995,8 @@ func Builtin() []Rule {
 			},
 		},
 	}...)
+	// スタッフ欄・署名の氏名（name_autoimprove_20261229.go）。
+	rules = append(rules, staffCreditRules20261229()...)
 	// 数字列ルールに共通の周辺文脈ガード（小数・16 進トークン・URL の ID・
 	// Firebase アプリ ID）を合成する（numeric_context_guard.go）。
 	return withNumericContextGuard(rules)

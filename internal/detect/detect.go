@@ -477,6 +477,12 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	candidates = append(candidates, d.scanSpacedNameRows(file, lines, candidates)...)
 	// 「<背番号> <氏名>」の行が続く選手一覧（autoimprove_20261228.go）。
 	candidates = append(candidates, d.scanNumberedLineups(file, lines, candidates)...)
+	// 選手の一覧の表、空白で並ぶ氏名の長い列、手がかりの無い、辞書で厳密に確かめられる氏名（autoimprove_20261229.go）。
+	candidates = append(candidates, d.scanSquadTables(file, lines, candidates)...)
+	candidates = append(candidates, d.scanTabNameColumns(file, lines, candidates)...)
+	candidates = append(candidates, d.scanParenRosters(file, lines, candidates)...)
+	candidates = append(candidates, d.scanDenseNameRows(file, lines, candidates)...)
+	candidates = append(candidates, d.scanUncuedStrictNames(file, lines, candidates)...)
 	candidates = append(candidates, d.repeatedNameMentions(file, lines, candidates)...)
 
 	// 隣接行の負コンテキスト（金額・数量・連番 ID 等）で抑制される候補は、
