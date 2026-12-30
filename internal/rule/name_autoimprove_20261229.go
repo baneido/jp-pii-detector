@@ -193,7 +193,7 @@ func uncuedNameContext(norm string, s, e int) bool {
 
 // uncuedLineContext は、値のある行が表の行でなく、歴史・作品の話でなく、文と呼べる長さがあるかを返す。
 func uncuedLineContext(norm string, s, e int) bool {
-	if strings.ContainsAny(norm, "\t|") || !rejectRoleplayContext(norm, s, e) || historyWordRe.MatchString(norm) || fictionStrongRe.MatchString(norm) {
+	if strings.Contains(norm, "\t") || isPipeTableRow(norm) || !rejectRoleplayContext(norm, s, e) || historyWordRe.MatchString(norm) || fictionStrongRe.MatchString(norm) {
 		return false
 	}
 	rest, kana, ascii := 0, 0, 0

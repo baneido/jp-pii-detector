@@ -483,12 +483,21 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	candidates = append(candidates, d.scanParenRosters(file, lines, candidates)...)
 	candidates = append(candidates, d.scanDenseNameRows(file, lines, candidates)...)
 	candidates = append(candidates, d.scanUncuedStrictNames(file, lines, candidates)...)
+	// 読みがなの列が続く選手の一覧、対談の話し手の括弧（autoimprove_20261230.go）。
+	candidates = append(candidates, d.scanReadingColumns(file, lines, candidates)...)
+	candidates = append(candidates, d.scanSpeakerParens(file, lines, candidates)...)
+	candidates = append(candidates, d.scanSpacedNameLines(file, lines, candidates)...)
+	candidates = append(candidates, d.scanCuedNames(file, lines, candidates)...)
+	candidates = append(candidates, d.scanHonorificNames(file, lines, candidates)...)
 	candidates = append(candidates, d.repeatedNameMentions(file, lines, candidates)...)
+	// 手がかりつきで拾えた氏名の、同じ文書のほかの出現（空白の有無の違いも含む。autoimprove_20261230.go）。
+	candidates = append(candidates, d.scanRepeatedNames(file, lines, candidates)...)
 
 	// 隣接行の負コンテキスト（金額・数量・連番 ID 等）で抑制される候補は、
 	// cooccurrence_boost のアンカーにも昇格対象にも使わない。
 	// 生没年・逝去の行から亡くなった人と分かる氏名（autoimprove_20261215.go）。同じファイルの同じ氏名は報告しない。
 	deceasedNames := d.deceasedProfileNames(candidates, lines)
+	deceasedNames = deathNoticeNames(candidates, lines, deceasedNames)
 	// 連番・許可番号の一覧の 12 桁（autoimprove_20261221.go）。マイナンバーとして報告しない。
 	serialPrefixes := serialMyNumberPrefixes(candidates, lines)
 	filtered := candidates[:0]

@@ -1964,7 +1964,8 @@ var (
 	// ラベルを閉じる括弧（「【生年月日】<日付>」「[生年月日] <日付>」「＜生年月日＞<日付>」）も区切りとして許す
 	// （2026-12-14 に公開文書 2,092 件の人手確認で、選手のプロフィールの「【生年月日】<西暦>年<月>月<日>日」を
 	// 全モードで見逃していたのを実測した）。
-	birthdateLabelSep = `[】\]>〉》］＞]?(?:[(（][^)）]{1,10}[)）])?\s*[:=]?\s*`
+	// 区切りの「/」は、選手の加入のお知らせの「■生年月日／<日付>」（2026-12-30 に公開文書の人手確認で実測した見逃し）。
+	birthdateLabelSep = `[】\]>〉》］＞]?(?:[(（][^)）]{1,10}[)）])?\s*[:=/／]?\s*`
 )
 
 // phonePatternGroup は jp-phone-number のパターンを「そのパターンにマッチする
@@ -2484,6 +2485,16 @@ func Builtin() []Rule {
 			Patterns:          []Pattern{{Re: addressSentence20261228Re, Base: High}},
 		},
 		{
+			// 都道府県・市区町村・町名・番地を空白で区切った住所（address_autoimprove_20261230.go）。
+			ID:                "jp-address",
+			Description:       "住所（都道府県〜番地）",
+			Prefilter:         PrefilterDigit,
+			PrefilterLiterals: []string{"都 ", "道 ", "府 ", "県 "},
+			Context:           []string{"住所", "所在地", "自宅", "address", "居住"},
+			Validate:          validSpacedAddress20261230,
+			Patterns:          []Pattern{{Re: addressSpaced20261230Re, Base: High}},
+		},
+		{
 			ID:          "jp-address-high-recall",
 			Description: "住所（都道府県なし・高再現率）",
 			Prefilter:   PrefilterDigit,
@@ -2552,7 +2563,7 @@ func Builtin() []Rule {
 				// ValidateLine は URL のユーザー情報（"http://gopher@test.com"、
 				// "ssh://git@github.com/user/repo"）を棄却する（OSS コーパスでの実測。
 				// digit_token_guard.go の rejectURLUserinfo 参照）。
-				{Re: emailASCIIRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember, rejectGluedPhoneLocal)},
+				{Re: emailASCIIRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectFediverseHandle, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember, rejectGluedPhoneLocal)},
 				// 電話番号の直後に区切りなしで続くアドレス（email_international.go の emailGluedPhoneRe）。
 				{Re: emailGluedPhoneRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember)},
 				// 「E-Mail...<アドレス>」（点の並びのリーダーの直後のアドレス。name_autoimprove_20261215.go の emailDotLeaderRe）。
@@ -3997,6 +4008,7 @@ func Builtin() []Rule {
 	}...)
 	// スタッフ欄・署名の氏名（name_autoimprove_20261229.go）。
 	rules = append(rules, staffCreditRules20261229()...)
+	rules = append(rules, creditRules20261230()...)
 	// 数字列ルールに共通の周辺文脈ガード（小数・16 進トークン・URL の ID・
 	// Firebase アプリ ID）を合成する（numeric_context_guard.go）。
 	return withNumericContextGuard(rules)

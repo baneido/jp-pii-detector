@@ -187,7 +187,7 @@ func validHonorificAfterLeadIn(v string) bool {
 }
 
 // rejectLeadInNotSplit は personNameHonorificAfterLeadInRe の追加検証。前の語（今・円・役職）を含めた値が
-// 姓や氏名として成り立つとき（「今井さん」の「井」は 1 字なので一致しないが、「今村田さん」のような形）は
+// 姓や氏名として成り立つとき（「今井さん」の「井」は 1 字なので一致しないが、「今村田さん」のような形）は jp-pii-detector:ignore
 // 拾い直さない。前の語を含む値は元のパターンがそのまま報告する。
 func rejectLeadInNotSplit(line string, start, end int) bool {
 	head := line[:start]
