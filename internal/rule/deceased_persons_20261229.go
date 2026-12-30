@@ -55,4 +55,6 @@ var deceasedPersons20261229 = map[string]bool{
 	"伊藤野枝": true, "幸徳秋水": true, "吉野作造": true, "美濃部達吉": true, "丸山眞男": true, "丸山真男": true, "梅棹忠夫": true, "網野善彦": true,
 	"宮本常一": true, "日野原重明": true, "緒方貞子": true, "杉原千畝": true, "新渡戸稲造": true, "山極勝三郎": true, "荻野久作": true, "後藤新平": true,
 	"吉原治良": true, "曽野綾子": true, "富田砕花": true, "川島雄三": true, "高松悟峰": true, "逸見直造": true,
+	// 2026-12-30 に公開文書で、氏名として拾った値の誤りから足した故人（3 字の氏名を含む）。
+	"山下清": true, "三遊亭円丈": true, "有賀さつき": true, "白川静": true, "堂本印象": true, "志賀直哉": true, "里見弴": true, "桂歌丸": true,
 }

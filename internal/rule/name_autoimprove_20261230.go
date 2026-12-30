@@ -187,6 +187,23 @@ func actorNames(norm string) [][2]int {
 	return out
 }
 
+// spacedNameLineRe は「<姓> <名>」だけの行（後ろの「さん」「様」は許す）。
+var spacedNameLineRe = regexp.MustCompile(`^[ ・]*([` + kanji + `]{1,4}[ ][` + kanji + hiragana + katakana + `ー]{1,5}?)[ ]?(?:さん)?[ ]*$`)
+
+// SpacedNameLine は、行全体が「<姓> <名>」の形のとき、氏名の範囲と、姓・名とも辞書にあるかを返す。
+func SpacedNameLine(norm string) (start, end int, strict, ok bool) {
+	m := spacedNameLineRe.FindStringSubmatchIndex(norm)
+	if m == nil {
+		return 0, 0, false, false
+	}
+	v := norm[m[2]:m[3]]
+	sur, given, _ := strings.Cut(v, " ")
+	if dict.IsCommonWord(sur) && dict.IsCommonWord(given) || !notOrgName(v) || !notPlaceholderName(v) || dict.IsMunicipalityOrPrefecture(sur) && dict.IsCommonWord(given) {
+		return m[2], m[3], false, true
+	}
+	return m[2], m[3], dict.IsSurname(sur) && (dict.IsGivenName(given) || dict.IsGivenName(hiraganaToKatakana(given))), true
+}
+
 // ParenNameLine は、行全体が「<氏名>(<所属・役名>)」の形のとき、氏名の範囲と、辞書で確かめられたかを返す。
 func ParenNameLine(norm string) (start, end int, strict, ok bool) {
 	m := castParenLineRe.FindStringSubmatchIndex(norm)
@@ -353,7 +370,7 @@ const (
 	// honorifics20261230 は、すぐ前が人の名前だと分かる敬称・肩書き。
 	honorifics20261230 = `さん|氏|先生|くん|選手|監督|投手|捕手|騎手|コーチ|アナ|(?:名誉|特任|准|助)?教授|被告|容疑者`
 	// afterHonorific20261230 は敬称の直後。「さんざん」「監督署」「選手権」のような別の語を除く。
-	afterHonorific20261230 = `(?:$|[^` + kanji + hiragana + katakana + `ー]|[がのをにはもとやでへら]|から|より|だ|ほか|退団|加入|引退|現役|入団|契約|獲得|復帰|移籍|描き下ろし|監修|直筆)`
+	afterHonorific20261230 = `(?:$|[^` + kanji + hiragana + katakana + `ー]|[がのをにはもとやでへら]|から|より|だ|ほか|退団|加入|引退|現役|入団|契約|獲得|復帰|移籍|描き下ろし|監修|直筆|ご[^\s]|単独)`
 	// officeTitles20261230 は、氏名に直結する公職・役職。
 	officeTitles20261230 = `(?:経済産業|財務|外務|防衛|総務|法務|厚生労働|文部科学|国土交通|農林水産|農水|環境|デジタル|内閣官房|官房)(?:相|大臣|長官|副大臣)|外相|首相|総裁|執行役員|常務|専務|取締役|代表取締役|本部長|名誉会長|総支配人|理事長|CEO`
 )
@@ -374,6 +391,24 @@ var (
 		regexp.MustCompile(`(?:^|[^` + kanji + `])([` + kanji + `]{3,5})[ ]?(?:(?:写真|法律|税理士|司法書士|行政書士|会計|建築設計|設計)事務所|後援会)`), // 「<氏名> 写真事務所」
 		regexp.MustCompile(`(?:音声ガイド|司会|ゲスト|主演|声優|MC|パーソナリティ|ナビゲーター)(?:に|は|に、)([` + kanji + `]{3,6})(?:が|さん|、|$)`),          // 「音声ガイドに<氏名>が就任」
 	}
+	// spacedHonorificNameRe は「<姓> <名>プロ(<団体>)」「<姓> <名>選手」。
+	spacedHonorificNameRe = regexp.MustCompile(`(?:^|[^` + kanji + `])([` + kanji + `]{2,3}[ ][` + kanji + `]{1,3})(?:プロ|師匠|` + honorifics20261230 + `)` + afterHonorific20261230)
+	// readingNameRes は、ひらがなの読みの括弧が続く氏名「<氏名>(<せい> <めい>)」「【<氏名>(<読み>)】」。
+	readingNameRes = []*regexp.Regexp{
+		regexp.MustCompile(`([` + kanji + `]{2,5})[ ]?\([ぁ-ん]{2,6}[ ・][ぁ-ん]{1,6}\)`),
+		regexp.MustCompile(`[【《\[][ ]?([` + kanji + `]{3,5})[ ]?\([ぁ-ん]{4,10}\)`),
+	}
+	// formerTitleNameRe は「<氏名>前検事総長」「<氏名>元社長」。
+	formerTitleNameRe = regexp.MustCompile(`([` + kanji + `]{3,5}?)[前元][` + kanji + `]{0,8}(?:総長|長官|大臣|社長|会長|知事|市長|町長|村長|議員|首相|監督|総裁|理事長)`)
+	// shortSubjectNameRe は、記号の直後の 3 字の氏名が主語の形「『<番組名>』<氏名>が…」「中日・<氏名>が…」。
+	shortSubjectNameRe = regexp.MustCompile(`[。』」】・!?][ ]?([` + kanji + `]{3})が[^\s、。]{6}`)
+	// shortWorkNameRes は、3 字の氏名も採る「主演 <氏名>単独」「《<氏名>》」。
+	shortWorkNameRes = []*regexp.Regexp{
+		regexp.MustCompile(`(?:主演|出演|著者|作者)[ ]([` + kanji + `]{3,6})(?:単独|インタビュー|さん|、|$)`),
+		regexp.MustCompile(`^[ ]*(?:Vol\.\d{1,3}[ ])?([` + kanji + `]{3,6})[ ]?\((?:作家|俳優|女優|歌手|声優|医師|弁護士|漫画家|写真家|翻訳家|料理家|音楽家|画家|記者)\)`),
+	}
+	// bracketKanaNameRe は記事の署名の行「《<漢字の姓><かなの名>》」と「Vol.2 <…>(作家)」。
+	bracketKanaNameRe = regexp.MustCompile(`(?:^[ ]*《|(?:^|[ ]))(` + nameKanaGiven20261226 + `)[ ]?(?:》[ ]*$|\((?:作家|俳優|女優|歌手|声優|医師|弁護士|漫画家|写真家|翻訳家|料理家|音楽家|画家|記者)\))`)
 	// kanaCuedNameRes は、名がかなの氏名の、記号の手がかりがある形「【<氏名>】 選手」「<氏名>、2027年…」。
 	kanaCuedNameRes = []*regexp.Regexp{
 		regexp.MustCompile(`[【「](` + nameKanaGiven20261226 + `)[】」][ ]?(?:さん|選手|氏|先生|監督|が|の)`),
@@ -408,7 +443,7 @@ func looseSplit(rs []rune) bool {
 
 // validHonorificName は、敬称・肩書きが直後に続く漢字の氏名を確かめる。名は辞書に無くてもよいが、一般語で終わる語・地名・組織名は採らない。
 func validHonorificName(v string) bool {
-	if !notOrgName(v) || !notPlaceholderName(v) || dict.IsCommonWord(v) || dict.IsSurname(v) || v == "足利尊" || hasAnySuffix(v, nameStop20261228) {
+	if !notOrgName(v) || !notPlaceholderName(v) || dict.IsCommonWord(v) || dict.IsSurname(v) || v == "足利尊" || v == "好奇心" || hasAnySuffix(v, nameStop20261228) {
 		return false
 	}
 	if historicalPersons20261228[v] || deceasedPersons20261229[v] || sampleFormNames[v] || strings.HasPrefix(v, "故") {
@@ -491,6 +526,28 @@ func HonorificNames(norm string) [][2]int {
 	}
 	for _, m := range officeNameRe.FindAllStringSubmatchIndex(norm, -1) {
 		add(m[2], m[3], validHonorificName)
+	}
+	for _, m := range spacedHonorificNameRe.FindAllStringSubmatchIndex(norm, -1) {
+		add(m[2], m[3], validCuedName)
+	}
+	for _, re := range readingNameRes {
+		for _, m := range re.FindAllStringSubmatchIndex(norm, -1) {
+			add(m[2], m[3], func(v string) bool { return validHonorificName(v) || strictName20261228(v) })
+		}
+	}
+	for _, m := range formerTitleNameRe.FindAllStringSubmatchIndex(norm, -1) {
+		add(m[2], m[3], validHonorificName)
+	}
+	for _, m := range shortSubjectNameRe.FindAllStringSubmatchIndex(norm, -1) {
+		add(m[2], m[3], func(v string) bool { return validShortStrictName(v) && validHonorificName(v) })
+	}
+	for _, re := range shortWorkNameRes {
+		for _, m := range re.FindAllStringSubmatchIndex(norm, -1) {
+			add(m[2], m[3], validHonorificName)
+		}
+	}
+	for _, m := range bracketKanaNameRe.FindAllStringSubmatchIndex(norm, -1) {
+		add(m[2], m[3], validKanaGivenName20261226)
 	}
 	for _, re := range kanaCuedNameRes {
 		for _, m := range re.FindAllStringSubmatchIndex(norm, -1) {

@@ -486,6 +486,7 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	// 読みがなの列が続く選手の一覧、対談の話し手の括弧（autoimprove_20261230.go）。
 	candidates = append(candidates, d.scanReadingColumns(file, lines, candidates)...)
 	candidates = append(candidates, d.scanSpeakerParens(file, lines, candidates)...)
+	candidates = append(candidates, d.scanSpacedNameLines(file, lines, candidates)...)
 	candidates = append(candidates, d.scanCuedNames(file, lines, candidates)...)
 	candidates = append(candidates, d.scanHonorificNames(file, lines, candidates)...)
 	candidates = append(candidates, d.repeatedNameMentions(file, lines, candidates)...)

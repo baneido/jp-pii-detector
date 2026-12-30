@@ -77,6 +77,45 @@ func (d *Detector) scanReadingColumns(file string, lines []string, existing []Fi
 	return d.nameSpanFindings(file, lines, found, existing)
 }
 
+// spacedNameLinesMin は、「<姓> <名>」だけの行の続きを名前の一覧とみなすのに要る、姓・名とも辞書にある行の数。
+const spacedNameLinesMin = 5
+
+// scanSpacedNameLines は、「<姓> <名>」だけの行が続く一覧（在校生・卒業生の声、出演者の一覧）から氏名を拾う（既定モード。person-name）。
+// 続きの 7 割以上で姓・名とも辞書にあるときだけ採る。1 行だけの氏名は、これまでどおり報告しない。
+func (d *Detector) scanSpacedNameLines(file string, lines []string, existing []Finding) []Finding {
+	if d.sectionName == nil || sourceKindForPath(file) == sourceKindCSV {
+		return nil
+	}
+	var found, run []nameSpan
+	strict := 0
+	flush := func() {
+		if strict >= spacedNameLinesMin && strict*10 >= len(run)*7 {
+			found = append(found, run...)
+		}
+		run, strict = nil, 0
+	}
+	for i, line := range lines {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		if len(line) > 80 || isASCII(line) {
+			flush()
+			continue
+		}
+		s, e, st, ok := rule.SpacedNameLine(normalize.Line(strings.TrimRight(line, "\r")))
+		if !ok {
+			flush()
+			continue
+		}
+		run = append(run, nameSpan{i, s, e})
+		if st {
+			strict++
+		}
+	}
+	flush()
+	return d.nameSpanFindings(file, lines, found, existing)
+}
+
 // scanSpeakerParens は、行頭の「(<氏名>)<発言>」が 2 行以上ある書き起こしから、話し手の氏名を拾う（既定モード。person-name）。
 func (d *Detector) scanSpeakerParens(file string, lines []string, existing []Finding) []Finding {
 	if d.sectionName == nil {
