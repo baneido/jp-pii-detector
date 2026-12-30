@@ -483,7 +483,12 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	candidates = append(candidates, d.scanParenRosters(file, lines, candidates)...)
 	candidates = append(candidates, d.scanDenseNameRows(file, lines, candidates)...)
 	candidates = append(candidates, d.scanUncuedStrictNames(file, lines, candidates)...)
+	// 読みがなの列が続く選手の一覧、対談の話し手の括弧（autoimprove_20261230.go）。
+	candidates = append(candidates, d.scanReadingColumns(file, lines, candidates)...)
+	candidates = append(candidates, d.scanSpeakerParens(file, lines, candidates)...)
 	candidates = append(candidates, d.repeatedNameMentions(file, lines, candidates)...)
+	// 手がかりつきで拾えた氏名の、同じ文書のほかの出現（空白の有無の違いも含む。autoimprove_20261230.go）。
+	candidates = append(candidates, d.scanRepeatedNames(file, lines, candidates)...)
 
 	// 隣接行の負コンテキスト（金額・数量・連番 ID 等）で抑制される候補は、
 	// cooccurrence_boost のアンカーにも昇格対象にも使わない。
