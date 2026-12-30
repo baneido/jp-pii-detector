@@ -228,6 +228,9 @@ func CharacterBeforeVoiceActor(after string) bool { return voiceActorAfterRe.Mat
 
 // ValidProseListName は文の中の列の項目を確かめる。漢字だけの氏名に加えて、名がかなの氏名（「<漢字の姓><かなの名>」）も採る。
 func ValidProseListName(v string) bool {
+	if key := strings.ReplaceAll(v, " ", ""); historicalPersons20261228[key] || deceasedPersons20261229[key] {
+		return false // 「<作家>、<画家>らが訪れた」の列の、広く知られた故人
+	}
 	return ValidNameListItem(v) || !strings.Contains(v, " ") && validKanaGivenName20261226(v)
 }
 

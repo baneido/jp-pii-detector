@@ -169,3 +169,15 @@ func TestSpacedAddressAndBirthSlash20261230(t *testing.T) {
 		}
 	}
 }
+
+// TestFediverseHandle20261230 は、「@<アカウント名>@<サーバー名>」をメールアドレスとして拾わず、前に「@」の無いアドレスは拾うことを確認する。
+func TestFediverseHandle20261230(t *testing.T) {
+	d := newDetector(t, "")
+	if got := ruleMatches(d, "f.txt", "架空の投稿 @kakuu_bot@social.kakuu-server.jp より\n", "email-address"); len(got) != 0 {
+		t.Errorf("アカウント名: got %q, want none", got)
+	}
+	addr := "kakuu.taro" + "@" + "kakuu-office.co.jp"
+	if got := ruleMatches(d, "f.txt", "連絡先 "+addr+" まで\n", "email-address"); !reflect.DeepEqual(got, []string{addr}) {
+		t.Errorf("アドレス: got %q, want %q", got, addr)
+	}
+}

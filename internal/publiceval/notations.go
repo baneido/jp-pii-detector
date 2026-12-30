@@ -2815,6 +2815,8 @@ func notationSpecs() []notationCase {
 	negFile(hlb, "talk_n1.txt", "（注意）開場は午前九時です。\n（補足）雨のときは中止します。\n")
 	negFile(hlb, "count_1.txt", "架空の日記 (12)\n旅の記録 (3)\n富士山麓 (7)\n季節の花 (8)\n")
 	neg(hlb, "東京都 千代田区 大会 3-1-2")
+	neg(hlb, "架空の投稿 @kakuu_bot@social.kakuu-server.jp より")
+	pos(hlb, "email-address", "連絡先 kakuu.taro"+"@"+"kakuu-office.co.jp まで")
 	neg(hlb, "4番・サード 未定")
 	neg(hlb, "名前\t未登録")
 	neg(hlb, "担当／設計部門、施工部門の架空の一覧")

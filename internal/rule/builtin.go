@@ -2563,7 +2563,7 @@ func Builtin() []Rule {
 				// ValidateLine は URL のユーザー情報（"http://gopher@test.com"、
 				// "ssh://git@github.com/user/repo"）を棄却する（OSS コーパスでの実測。
 				// digit_token_guard.go の rejectURLUserinfo 参照）。
-				{Re: emailASCIIRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember, rejectGluedPhoneLocal)},
+				{Re: emailASCIIRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectFediverseHandle, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember, rejectGluedPhoneLocal)},
 				// 電話番号の直後に区切りなしで続くアドレス（email_international.go の emailGluedPhoneRe）。
 				{Re: emailGluedPhoneRe, Base: High, ValidateLine: allValidateLine(rejectURLUserinfo, rejectEAIDomainContinuation, rejectEmailFormExample, rejectIAMGroupMember)},
 				// 「E-Mail...<アドレス>」（点の並びのリーダーの直後のアドレス。name_autoimprove_20261215.go の emailDotLeaderRe）。

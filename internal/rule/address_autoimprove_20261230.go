@@ -17,3 +17,9 @@ var addressSpaced20261230Re = regexp.MustCompile(
 func validSpacedAddress20261230(v string) bool {
 	return dict.MunicipalityThenTownMatch(strings.ReplaceAll(v, " ", ""))
 }
+
+// rejectFediverseHandle は「@<アカウント名>@<サーバー名>」（Mastodon・Misskey のアカウント名）を、メールアドレスとして採らない。
+// 2026-12-30 に公開文書の人手確認で、投稿の埋め込みの署名で実測した偽陽性。届くアドレスではない。
+func rejectFediverseHandle(line string, start, _ int) bool {
+	return !strings.HasSuffix(line[:start], "@")
+}
