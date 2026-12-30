@@ -2793,8 +2793,8 @@ func notationSpecs() []notationCase {
 	pos(hlb, role, "4番・サード "+full(2, " "))
 	pos(hlb, role, "主将には"+full(5, " ")+"（架空学園）が就任した")
 	pos(hlb, role, "【書評】"+full(5, "")+"『架空の歴史の物差し』")
-	pos(hlb, "jp-address", "東京都 千代田区 外神田 1-99-99 架空ビル")
-	pos(hlb, "jp-birthdate", "■生年月日／2003年1月1日")
+	pos(hlb, "jp-address", "東京都 千代田区 外神田 1-99-99 架空ビル") // jp-pii-detector:ignore（合成ケース。存在しない番地）
+	pos(hlb, "jp-birthdate", "■生年月日／2003年1月1日")         // jp-pii-detector:ignore（合成ケース。架空の日付）
 	negFile(hlb, "hon_n1.txt", "施工業者さんと設計した人が集まる\n")
 	negFile(hlb, "hon_n2.txt", "架空の和菓子屋さんの濃厚な菓子を紹介する\n")
 	negFile(hlb, "hon_n3.txt", "市民のみなさんと観光を考える会を開く\n")

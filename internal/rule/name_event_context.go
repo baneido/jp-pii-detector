@@ -156,7 +156,7 @@ var honorificDeceasedTails = []string{"を偲", "をしのぶ", "をしのん", 
 //   - ㈱<社名>さん（法人の印の直後）
 //   - <社名>殿グループ（「殿」で終わる社名）
 //   - 優良さんぱいナビ（「さんぱい」= 産廃）
-//   - <氏族名>氏屋敷、<地名><氏族名>氏（鎌倉北条氏のように地名を冠した一族）
+//   - <氏族名>氏屋敷、<地名><氏族名>氏（鎌倉北条氏のように地名を冠した一族） jp-pii-detector:ignore
 //   - <氏名>さんを偲んで（亡くなった人）
 func rejectHonorificShopOrClan(line string, start, end int) bool {
 	v := line[start:end]
