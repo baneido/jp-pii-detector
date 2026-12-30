@@ -498,9 +498,6 @@ var kanaGivenWordRe = regexp.MustCompile(`コーチ|キャプテン|マネージ
 
 // HonorificNames は、敬称・肩書き・記号の手がかりがある、辞書に名が無い氏名や 3 字の氏名の範囲を返す。
 func HonorificNames(norm string) [][2]int {
-	if historyWordRe.MatchString(norm) || fictionStrongRe.MatchString(norm) {
-		return nil
-	}
 	var out [][2]int
 	add := func(s, e int, valid func(string) bool) {
 		if before, _ := utf8.DecodeLastRuneInString(norm[:s]); isKanjiRune20261226(before) {
@@ -562,6 +559,10 @@ func HonorificNames(norm string) [][2]int {
 			}
 			add(m[2], m[3], validHonorificName)
 		}
+	}
+	// 話題の判定は重いので、候補がある行だけで行う。
+	if len(out) > 0 && (historyWordRe.MatchString(norm) || fictionStrongRe.MatchString(norm)) {
+		return nil
 	}
 	return out
 }

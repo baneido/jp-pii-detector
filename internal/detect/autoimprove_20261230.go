@@ -16,20 +16,30 @@ func (d *Detector) scanHonorificNames(file string, lines []string, existing []Fi
 		return nil
 	}
 	var found []nameSpan
-	var topic rule.TopicCounter
 	for i, line := range lines {
 		if isASCII(line) {
 			continue
 		}
 		norm := normalize.Line(strings.TrimRight(line, "\r"))
-		if topic.Add(norm) {
-			return nil
-		}
 		for _, c := range rule.HonorificNames(norm) {
 			found = append(found, nameSpan{i, c[0], c[1]})
 		}
 	}
+	if len(found) == 0 || storyOrHistoryFile(lines) {
+		return nil
+	}
 	return d.nameSpanFindings(file, lines, dedupSpans(found), existing)
+}
+
+// storyOrHistoryFile は、歴史の話か、作品の筋の紹介のファイルかを返す。
+func storyOrHistoryFile(lines []string) bool {
+	var topic rule.TopicCounter
+	for _, line := range lines {
+		if !isASCII(line) && topic.Add(normalize.Line(strings.TrimRight(line, "\r"))) {
+			return true
+		}
+	}
+	return false
 }
 
 // deathNoticeNames は、直後の文（「<氏名>さんのお別れの会」「<氏名>氏が死去」）から亡くなったと分かる氏名を集める。亡くなった人の情報は、

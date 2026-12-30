@@ -1,5 +1,7 @@
 package rule
 
+import "strings"
+
 // deceasedPersons20261229 は、広く知られた故人（4 字以上の氏名）。個人情報は生存する個人に関する情報なので、手がかりの弱い形では
 // 氏名として報告しない。2026-12-29 に公開文書で、手がかりの無い氏名として拾った値の誤りの多くが、展覧会・書評・地域の歴史の記事に
 // 出てくる故人だった。historicalPersons20261228 に足して使う。亡くなったことが確かな人だけを入れる。
@@ -57,4 +59,11 @@ var deceasedPersons20261229 = map[string]bool{
 	"吉原治良": true, "曽野綾子": true, "富田砕花": true, "川島雄三": true, "高松悟峰": true, "逸見直造": true,
 	// 2026-12-30 に公開文書で、氏名として拾った値の誤りから足した故人（3 字の氏名を含む）。
 	"山下清": true, "三遊亭円丈": true, "有賀さつき": true, "白川静": true, "堂本印象": true, "志賀直哉": true, "里見弴": true, "桂歌丸": true, "橋本忍": true,
+}
+
+// KnownDeceased は、値が広く知られた故人・歴史上の人物の氏名かを返す（空白の有無は問わない）。行の並び・列など、氏名の並びだけが
+// 手がかりの経路で使う。並びの判定には数えたうえで、報告だけをしない。
+func KnownDeceased(v string) bool {
+	key := strings.Join(strings.Fields(v), "")
+	return historicalPersons20261228[key] || deceasedPersons20261229[key]
 }
