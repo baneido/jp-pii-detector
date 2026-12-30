@@ -1964,7 +1964,8 @@ var (
 	// ラベルを閉じる括弧（「【生年月日】<日付>」「[生年月日] <日付>」「＜生年月日＞<日付>」）も区切りとして許す
 	// （2026-12-14 に公開文書 2,092 件の人手確認で、選手のプロフィールの「【生年月日】<西暦>年<月>月<日>日」を
 	// 全モードで見逃していたのを実測した）。
-	birthdateLabelSep = `[】\]>〉》］＞]?(?:[(（][^)）]{1,10}[)）])?\s*[:=]?\s*`
+	// 区切りの「/」は、選手の加入のお知らせの「■生年月日／<日付>」（2026-12-30 に公開文書の人手確認で実測した見逃し）。
+	birthdateLabelSep = `[】\]>〉》］＞]?(?:[(（][^)）]{1,10}[)）])?\s*[:=/／]?\s*`
 )
 
 // phonePatternGroup は jp-phone-number のパターンを「そのパターンにマッチする
@@ -2482,6 +2483,16 @@ func Builtin() []Rule {
 			Context:           []string{"住所", "所在地", "自宅", "address", "居住"},
 			Validate:          dict.MunicipalitySuffixMatch,
 			Patterns:          []Pattern{{Re: addressSentence20261228Re, Base: High}},
+		},
+		{
+			// 都道府県・市区町村・町名・番地を空白で区切った住所（address_autoimprove_20261230.go）。
+			ID:                "jp-address",
+			Description:       "住所（都道府県〜番地）",
+			Prefilter:         PrefilterDigit,
+			PrefilterLiterals: []string{"都 ", "道 ", "府 ", "県 "},
+			Context:           []string{"住所", "所在地", "自宅", "address", "居住"},
+			Validate:          validSpacedAddress20261230,
+			Patterns:          []Pattern{{Re: addressSpaced20261230Re, Base: High}},
 		},
 		{
 			ID:          "jp-address-high-recall",

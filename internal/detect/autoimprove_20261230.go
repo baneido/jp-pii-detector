@@ -9,6 +9,48 @@ import (
 	"github.com/baneido/jp-pii-detector/internal/rule"
 )
 
+// scanHonorificNames は、敬称・肩書きが続く氏名のうち、名が辞書に無いものと 3 字のものを拾う（既定モード。person-name）。歴史の話・作品の
+// 筋の紹介のファイルでは、登場人物と区別できないので使わない。
+func (d *Detector) scanHonorificNames(file string, lines []string, existing []Finding) []Finding {
+	if d.sectionName == nil || sourceKindForPath(file) == sourceKindCSV {
+		return nil
+	}
+	var found []nameSpan
+	var topic rule.TopicCounter
+	for i, line := range lines {
+		if isASCII(line) {
+			continue
+		}
+		norm := normalize.Line(strings.TrimRight(line, "\r"))
+		if topic.Add(norm) {
+			return nil
+		}
+		for _, c := range rule.HonorificNames(norm) {
+			found = append(found, nameSpan{i, c[0], c[1]})
+		}
+	}
+	return d.nameSpanFindings(file, lines, dedupSpans(found), existing)
+}
+
+// deathNoticeNames は、直後の文（「<氏名>さんのお別れの会」「<氏名>氏が死去」）から亡くなったと分かる氏名を集める。亡くなった人の情報は、
+// 個人情報保護法の個人情報（生存する個人に関する情報）ではないので、同じ文書の同じ氏名を報告しない。
+func deathNoticeNames(candidates []Finding, lines []string, dead map[string]bool) map[string]bool {
+	for _, f := range candidates {
+		if !strings.HasPrefix(f.RuleID, "person-name") || f.Line < 1 || f.Line > len(lines) {
+			continue
+		}
+		rs := []rune(lines[f.Line-1])
+		if f.end > len(rs) || !rule.DeathNoticeAfter(normalize.Line(string(rs[f.end:min(len(rs), f.end+40)]))) {
+			continue
+		}
+		if dead == nil {
+			dead = map[string]bool{}
+		}
+		dead[nameKey(f.Match)] = true
+	}
+	return dead
+}
+
 // readingColumnMinRows・speakerParenMinLines は、一覧・書き起こしとみなすのに要る行の数。
 const (
 	readingColumnMinRows = 2
