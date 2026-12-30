@@ -55,6 +55,81 @@ func (d *Detector) scanSpeakerParens(file string, lines []string, existing []Fin
 	return d.nameSpanFindings(file, lines, found, existing)
 }
 
+// creditBlockMinLines・creditBlockMinStrict は、行の続きをスタッフ・配役の一覧とみなすのに要る、行の数と辞書で確かめられた氏名の数。
+const (
+	creditBlockMinLines  = 3
+	creditBlockMinStrict = 3
+	// parenLinesMinStrict は、続いていない「<氏名>(<所属>)」の行を名簿とみなすのに要る、辞書で確かめられた氏名の行の数。
+	parenLinesMinStrict = 5
+)
+
+// scanCuedNames は、手がかりの強い位置の氏名（辞書に無い名も含む）と、「<役割>:<氏名>」「<氏名>(<役名>)」の行が続く
+// スタッフ・配役の一覧の氏名を拾う（既定モード。person-name）。
+func (d *Detector) scanCuedNames(file string, lines []string, existing []Finding) []Finding {
+	if d.sectionName == nil || sourceKindForPath(file) == sourceKindCSV {
+		return nil
+	}
+	var found, run []nameSpan
+	var paren []nameSpan
+	parenStrict := 0
+	rows, items, strict := 0, 0, 0
+	flush := func() {
+		if rows >= creditBlockMinLines && strict >= creditBlockMinStrict && len(run)*2 >= items {
+			found = append(found, run...)
+		}
+		run, rows, items, strict = nil, 0, 0, 0
+	}
+	for i, line := range lines {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		norm := normalize.Line(strings.TrimRight(line, "\r"))
+		if !isASCII(line) {
+			if s, e, st, ok := rule.ParenNameLine(norm); ok {
+				paren = append(paren, nameSpan{i, s, e})
+				if st {
+					parenStrict++
+				}
+			}
+			for _, c := range rule.CuedNames(norm) {
+				found = append(found, nameSpan{i, c[0], c[1]})
+			}
+		}
+		if len(line) > 2*adjacentCueMaxLineBytes {
+			flush()
+			continue
+		}
+		names, n, st, ok := rule.CreditLineNames(norm)
+		if !ok {
+			flush()
+			continue
+		}
+		rows++
+		items += n
+		strict += st
+		for _, c := range names {
+			run = append(run, nameSpan{i, c[0], c[1]})
+		}
+	}
+	flush()
+	if parenStrict >= parenLinesMinStrict {
+		found = append(found, paren...)
+	}
+	return d.nameSpanFindings(file, lines, dedupSpans(found), existing)
+}
+
+func dedupSpans(spans []nameSpan) []nameSpan {
+	seen := map[nameSpan]bool{}
+	out := spans[:0]
+	for _, s := range spans {
+		if !seen[s] {
+			seen[s] = true
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
 // repeatedNamesMax は、1 つの文書で繰り返しを探す氏名の数の上限（長い名簿で走査が遅くならないようにする）。
 const repeatedNamesMax = 300
 

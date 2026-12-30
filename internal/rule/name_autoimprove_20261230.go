@@ -45,6 +45,195 @@ var (
 	speakerParenRe = regexp.MustCompile(`^[ ]*\(([` + kanji + `]{3,6}|` + nameKanaGiven20261226 + `)\)[ ]?[^\s(]`)
 )
 
+const (
+	// parenTitles20261230 は、氏名の直後に来て括弧を閉じる肩書き（「(<町名>、<氏名>総支配人)」）。
+	parenTitles20261230 = `総?支配人|住職|副住職|牧師|神父|宮司|禰宜|代表|代表取締役(?:社長)?|代表理事|理事長|社長|会長|組合長|支部長|支店長|店長|店主|園長|校長|院長|館長|所長|局長|部長|課長|室長|署長|駅長|編集長|市議|県議|町議|区議|村議|都議|府議|道議`
+	// personOfRoles20261230 は「<…>の<氏名>さん」の直前に来て、後ろが人だと分かる語。
+	personOfRoles20261230 = `\d年生?|\d歳|在住|出身|店主|代表|会長|社長|理事長|住職|職員|社員|担当|担任|顧問|部長|課長|園長|校長|院長|館長|オーナー|リーダー|キャプテン|主将|看護師|保育士|農家|農業|会社員|主婦|大学生|高校生|卒業生`
+)
+
+var (
+	// parenTitleNameRe は「(<氏名>住職)」「(<町名>、<氏名>総支配人)」「(<氏名> 代表)」。
+	parenTitleNameRe = regexp.MustCompile(`[(、][ ]?([` + kanji + `]{3,5}?)[ ]?(?:` + parenTitles20261230 + `)\)`)
+	// personOfNameRe は「高校3年の<氏名>さん」「店主の<氏名>さん」。
+	personOfNameRe = regexp.MustCompile(`(?:` + personOfRoles20261230 + `)(?:の|・)([` + kanji + `]{3,5}|[` + kanji + `]{1,3}[ ][` + kanji + `]{1,3})さん`)
+	// gradeParenNameRe は「<氏名>(3年=<学校名>)」「<姓> <名>(2年)」。
+	gradeParenNameRe = regexp.MustCompile(`(?:^|[^` + kanji + `])([` + kanji + `]{3,5}|[` + kanji + `]{1,4}[ ][` + kanji + `]{1,4})[ ]?\([1-6]年[=・、)]`)
+	// positionNameRe は打順・先発の「投手 <姓> <名>」の行。
+	positionNameRe = regexp.MustCompile(`(?:^|[ :\t])(?:投手|捕手|内野手|外野手|GK|DF|MF|FW)[ \t]{1,3}([` + kanji + `]{1,4}[ ][` + kanji + `]{1,4})[ ]*(?:$|[(\t])`)
+	// authorSlashNameRe は記事の著者の「コラム/<氏名>」と、作家の「<氏名>描き下ろし」。
+	authorSlashNameRe = regexp.MustCompile(`^[ ]*(?:コラム|連載|寄稿|エッセイ|レビュー|文章|記事)[ ]?[/:][ ]?([` + kanji + `]{3,5})(?:$|の|[ ])`)
+	drawnByNameRe     = regexp.MustCompile(`(?:^|[^` + kanji + `])([` + kanji + `]{4,5})描き下ろし`)
+
+	// creditLineRe はスタッフ・配役の一覧の行「■撮影監督:<氏名>」「・<役名>:<姓> <名>」。値 1 は役割、値 2 は氏名の並び。
+	creditLineRe = regexp.MustCompile(`^[ ■・●◆◇▼▽◎○□◉*]*([^:/、。\t]{1,16}?)[ ]?[:/][ ]?([^:。\t]{2,60})$`)
+	creditItemRe = regexp.MustCompile(`^[ ]*([` + kanji + `]{3,5}|[` + kanji + `]{1,4}[ ][` + kanji + `]{1,4}|` + nameKanaGiven20261226 + `)[ ]*(?:\([^()]{1,24}\))?[ ]*(?:他|ほか)?[ ]*$`)
+	// creditFictionRe は、登場人物の一覧だと分かる役割の語。
+	creditFictionRe = regexp.MustCompile(`主人公|ヒロイン|キャラクター|登場人物|友人|幼なじみ|幼馴染`)
+	// castParenLineRe は配役の行「<氏名>(<役名>)」。
+	castParenLineRe = regexp.MustCompile(`^[ ・△▲○●◎□■◇◆*]*([` + kanji + `]{3,5}|[` + kanji + `]{1,4}[ ][` + kanji + `]{1,4}|` + nameKanaGiven20261226 + `)[ ]?\([^()\d][^()]{0,19}\)[ ]*$`)
+	// dutyPairRe は 1 行に並ぶ当番・役割「司会:<氏名> 奏楽:<氏名>」。
+	dutyPairRe = regexp.MustCompile(`(?:^|[ 、,])[` + kanji + katakana + hiragana + `ー・]{1,10}[:/][ ]?([` + kanji + `]{3,5}|[` + kanji + `]{2,3}[` + katakana + `ー]{2,4})`)
+
+	// actorTopicRe は、行が出演者の紹介だと分かる語。役の名前と俳優の名前が同じ行に並ぶ。
+	actorTopicRe = regexp.MustCompile(`俳優陣|出演者|共演|キャスト|出演|役には|役に、?|声優|登壇|実力派`)
+	// actorListItemRe は出演者の紹介の文に読点で並ぶ氏名「…をはじめ、<氏名>、<氏名>ら、」。
+	actorListItemRe = regexp.MustCompile(`(?:はじめ|として|出演は|[、&×])[、]?(` + nameLong20261227 + `|` + nameKanaGiven20261226 + `)(?:[、&×。]|ら[、が、]|など|が(?:出演|共演|登壇|務め)|の出演)`)
+	// actorForRoleRe は配役の文「<…>役には、<…>を発揮する<氏名>。」。
+	actorForRoleRe = regexp.MustCompile(`役(?:に|には|を)、?[^。、]{0,40}[るたのな](` + nameLong20261227 + `)(?:[。、]|が(?:扮|演|出演)|$)`)
+	// uncuedLooseNameRes は、前後の記号だけで人の名前と分かる形。値は辞書で厳密に確かめる。
+	uncuedLooseNameRes = []*regexp.Regexp{
+		regexp.MustCompile(`[ ][-–—][ ](` + nameLong20261227 + `)[ ][|]`),                      // 「[第1話]<題名> - <氏名> | <誌名>」
+		regexp.MustCompile(`^[ ]*(?:第)?\d{1,3}代[ ].{0,30}?[ ](` + nameLong20261227 + `)[ ]*$`), // 「02代 2002年-2004年 <氏名>」
+		regexp.MustCompile(`(?:^|[^` + kanji + `])(` + nameLong20261227 + `)[ ]?・[ ]?(?:プロフィール|作[『「])`),
+		regexp.MustCompile(`[&×](` + nameLong20261227 + `)(?:$|` + notJP20261220 + `|[がのをにと])`),
+		regexp.MustCompile(`(?:^|[^` + kanji + `])(` + nameLong20261227 + `)[&×]`),
+		regexp.MustCompile(`^[ ]*(?:文章?|写真|撮影|取材|著者|筆者|執筆)[ ]{1,3}(` + nameLong20261227 + `)[ ]*$`),
+	}
+)
+
+// validCuedName は、手がかりの強い位置の氏名を確かめる。姓だけ辞書にあればよいが、値の全体・名の部分が一般語のもの、地名・組織名は採らない。
+func validCuedName(v string) bool {
+	key := strings.ReplaceAll(v, " ", "")
+	if !validReadingName(key) || historicalPersons20261228[key] || deceasedPersons20261229[key] || sampleFormNames[key] || hasAnySuffix(key, nameStop20261228) || dict.IsSurname(key) {
+		return false
+	}
+	if hasAnySuffix(key, []string{"投手", "捕手", "選手", "主将", "監督", "部長", "会長", "社長"}) {
+		return false
+	}
+	if last, _ := utf8.DecodeLastRuneInString(key); strings.ContainsRune(markedNameStopTails, last) {
+		return false
+	}
+	if l, ok := dict.TownPrefixMatch(key); ok && l == len(key) {
+		return false
+	}
+	if sur, given, ok := strings.Cut(v, " "); ok {
+		return dict.IsSurname(sur) && !(dict.IsCommonWord(sur) && dict.IsCommonWord(given)) && !spacedGivenStopwords[given]
+	}
+	rs := []rune(key)
+	for i := 2; i <= 3 && i < len(rs); i++ {
+		sur, given := string(rs[:i]), string(rs[i:])
+		if len(rs)-i <= 3 && dict.IsSurname(sur) && !dict.IsCommonWord(sur) && (utf8.RuneCountInString(given) == 1 || !dict.IsCommonWord(given)) && !dict.IsMunicipalityOrPrefecture(sur+"市") {
+			return true
+		}
+	}
+	return ValidNameListItem(v)
+}
+
+// CuedNames は、手がかりの強い位置（括弧の中の肩書きの前、「高校3年の」の後ろ、学年の括弧の前など）の氏名の範囲を返す。
+func CuedNames(norm string) [][2]int {
+	var out [][2]int
+	for _, re := range []*regexp.Regexp{parenTitleNameRe, personOfNameRe, gradeParenNameRe, positionNameRe, authorSlashNameRe, drawnByNameRe} {
+		for _, m := range re.FindAllStringSubmatchIndex(norm, -1) {
+			if validCuedName(norm[m[2]:m[3]]) && rejectRoleplayContext(norm, m[2], m[3]) {
+				out = append(out, [2]int{m[2], m[3]})
+			}
+		}
+	}
+	for _, re := range uncuedLooseNameRes {
+		for _, m := range re.FindAllStringSubmatchIndex(norm, -1) {
+			if ValidUncuedName(norm[m[2]:m[3]]) && rejectRoleplayContext(norm, m[2], m[3]) {
+				out = append(out, [2]int{m[2], m[3]})
+			}
+		}
+	}
+	if actorTopicRe.MatchString(norm) && !historyWordRe.MatchString(norm) {
+		out = append(out, actorNames(norm)...)
+	}
+	if ms := dutyPairRe.FindAllStringSubmatchIndex(norm, -1); len(ms) >= 2 && !creditFictionRe.MatchString(norm) {
+		var pairs [][2]int
+		for _, m := range ms {
+			after, _ := utf8.DecodeRuneInString(norm[m[3]:])
+			if v := norm[m[2]:m[3]]; isJapaneseRune20261229(after) {
+				continue
+			} else if validCuedName(v) || validKanaGivenName20261226(v) {
+				pairs = append(pairs, [2]int{m[2], m[3]})
+			}
+		}
+		if len(pairs) >= 2 && len(pairs) == len(ms) {
+			out = append(out, pairs...)
+		}
+	}
+	return out
+}
+
+// actorNames は出演者の紹介の行の氏名の範囲を返す。読点の列は、氏名の形の項目が 2 つ以上あるときだけ採る。
+func actorNames(norm string) [][2]int {
+	valid := func(v string) bool {
+		return isKanjiOnly20261230(v) && ValidUncuedName(v) || validKanaGivenName20261226(v)
+	}
+	var out, list [][2]int
+	for off := 0; off < len(norm); {
+		m := actorListItemRe.FindStringSubmatchIndex(norm[off:])
+		if m == nil {
+			break
+		}
+		if valid(norm[off+m[2] : off+m[3]]) {
+			list = append(list, [2]int{off + m[2], off + m[3]})
+		}
+		off += m[3] // 後ろの読点は次の項目の前の読点でもある
+	}
+	if len(list) >= 2 {
+		out = append(out, list...)
+	}
+	for _, m := range actorForRoleRe.FindAllStringSubmatchIndex(norm, -1) {
+		if valid(norm[m[2]:m[3]]) {
+			out = append(out, [2]int{m[2], m[3]})
+		}
+	}
+	return out
+}
+
+// ParenNameLine は、行全体が「<氏名>(<所属・役名>)」の形のとき、氏名の範囲と、辞書で確かめられたかを返す。
+func ParenNameLine(norm string) (start, end int, strict, ok bool) {
+	m := castParenLineRe.FindStringSubmatchIndex(norm)
+	if m == nil {
+		return 0, 0, false, false
+	}
+	names, st := appendCreditName(nil, norm, m[2], m[3])
+	return m[2], m[3], st == 1, len(names) == 1
+}
+
+// CreditLineNames は、スタッフ・配役の一覧の行の、氏名の形の項目の範囲を返す。items は区切った項目の数、strict は辞書で確かめられた氏名の数。
+// 一覧の行の形でなければ ok は false。
+func CreditLineNames(norm string) (names [][2]int, items, strict int, ok bool) {
+	if m := castParenLineRe.FindStringSubmatchIndex(norm); m != nil {
+		names, strict = appendCreditName(nil, norm, m[2], m[3])
+		return names, 1, strict, true
+	}
+	m := creditLineRe.FindStringSubmatchIndex(norm)
+	if m == nil || creditFictionRe.MatchString(norm[m[2]:m[3]]) {
+		return nil, 0, 0, false
+	}
+	for pos := m[4]; pos <= m[5]; {
+		end := m[5]
+		if k := strings.IndexAny(norm[pos:m[5]], "、,・/&"); k >= 0 {
+			end = pos + k
+		}
+		items++
+		if im := creditItemRe.FindStringSubmatchIndex(norm[pos:end]); im != nil {
+			var s int
+			names, s = appendCreditName(names, norm, pos+im[2], pos+im[3])
+			strict += s
+		}
+		_, size := utf8.DecodeRuneInString(norm[end:])
+		pos = end + max(size, 1)
+	}
+	return names, items, strict, true
+}
+
+func appendCreditName(names [][2]int, norm string, s, e int) ([][2]int, int) {
+	v := norm[s:e]
+	strict := 0
+	if isKanjiOnly20261230(strings.ReplaceAll(v, " ", "")) && strictName20261228(v) || validKanaGivenName20261226(v) {
+		strict = 1
+	}
+	if strict == 1 || validCuedName(v) {
+		names = append(names, [2]int{s, e})
+	}
+	return names, strict
+}
+
 // creditRules20261230 は 2026-12-30 に足した、手がかりのある氏名のルール。必要な語がある行だけで正規表現を試すよう、手がかりごとに分ける。
 func creditRules20261230() []Rule {
 	forms := func(tmpl string) []Pattern {
