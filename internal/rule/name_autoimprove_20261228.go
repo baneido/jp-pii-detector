@@ -169,10 +169,11 @@ var (
 	lineupMarkerRe = regexp.MustCompile(`^[ ]*(?:[A-Z]{2,3}|[▼▽■●◆【\[].{1,14}|監督|先発|控え|ベンチ|サブ|スタメン)[ ]*$`)
 )
 
-// strictName20261228 は strictName20261227 に加えて、2026-12-28 に実測した氏名でない語と、歴史上の人物を除く。
+// strictName20261228 は strictName20261227 に加えて、2026-12-28 に実測した氏名でない語と、歴史上の人物・故人・
+// 登場人物、地名の続きに読める語（name_autoimprove_20261231.go）を除く。
 func strictName20261228(v string) bool {
 	key := strings.ReplaceAll(v, " ", "")
-	return !historicalPersons20261228[key] && !deceasedPersons20261229[key] && !hasAnySuffix(v, nameStop20261228) && strictName20261227(v)
+	return !notRealPerson20261231(key) && !placeLikeName20261231(key) && !hasAnySuffix(v, nameStop20261228) && strictName20261227(v)
 }
 
 // validLetterSpacedTitleName は「<姓>   <名>」の空白を 1 つに詰めて確かめる（手がかりが肩書きなので、姓・名とも 1 字は除くだけにする）。

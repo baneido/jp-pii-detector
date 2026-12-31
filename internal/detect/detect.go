@@ -489,6 +489,8 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	candidates = append(candidates, d.scanSpacedNameLines(file, lines, candidates)...)
 	candidates = append(candidates, d.scanCuedNames(file, lines, candidates)...)
 	candidates = append(candidates, d.scanHonorificNames(file, lines, candidates)...)
+	// ローマ字が隣にある氏名、配役の括弧、短い行・記号の間の氏名（autoimprove_20261231.go）。
+	candidates = append(candidates, d.scanMarkedPositionNames(file, lines, candidates)...)
 	candidates = append(candidates, d.repeatedNameMentions(file, lines, candidates)...)
 	// 手がかりつきで拾えた氏名の、同じ文書のほかの出現（空白の有無の違いも含む。autoimprove_20261230.go）。
 	candidates = append(candidates, d.scanRepeatedNames(file, lines, candidates)...)
