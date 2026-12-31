@@ -25,6 +25,21 @@ var (
 	givenNameSet = sync.OnceValue(func() map[string]bool {
 		return loadNameSets(namesFS, "given_names.txt", "given_names_ipadic.txt", "given_names_sudachi.txt")
 	})
+	// coreSurnameSet は既定辞書だけの姓（IPADIC・SudachiDict 由来の、地名や一般語と同じ綴りの多い追加分を含まない）。
+	// 手がかりの無い位置の氏名を厳しく確かめるときに使う。
+	coreSurnameSet = sync.OnceValue(func() map[string]bool { return loadNameSet(namesFS, "surnames.txt") })
+	// givenNameRuneCounts は、漢字ごとの、それを含む名の数。辞書に無い名（新しい名付け）が名らしい字だけでできているかの確認に使う。
+	givenNameRuneCounts = sync.OnceValue(func() map[rune]int {
+		out := map[rune]int{}
+		for name := range loadNameSet(namesFS, "given_names.txt") {
+			for _, r := range name {
+				if isKanjiRune(r) {
+					out[r]++
+				}
+			}
+		}
+		return out
+	})
 	// extendedGivenNameSet は org 版の読みから既定（opti）との差分だけを収録した
 	// 高再現率用カタカナ名。既定 person-name の精度を変えず、明示的な
 	// high-recall 経路だけで使う。
@@ -279,6 +294,12 @@ func SplitsAsFullName(s string) bool {
 
 // IsSurname は s が収録済みの姓かを返す。
 func IsSurname(s string) bool { return inNameSet(surnameSet(), foldNameVariants(s)) }
+
+// IsCoreSurname は、s が既定辞書（surnames.txt）の姓かどうかを返す。追加分の珍しい姓は含まない。
+func IsCoreSurname(s string) bool { return inNameSet(coreSurnameSet(), foldNameVariants(s)) }
+
+// GivenNameRuneCount は、既定辞書の名のうち、漢字 r を含むものの数を返す。
+func GivenNameRuneCount(r rune) int { return givenNameRuneCounts()[r] }
 
 // IsGivenName は s が収録済みの名かを返す。
 func IsGivenName(s string) bool { return inNameSet(givenNameSet(), foldNameVariants(s)) }

@@ -184,7 +184,7 @@ func uncuedNameContext(norm string, s, e int) bool {
 	if strings.Contains(norm[s:e], " ") && strings.HasSuffix(norm[:s], " ") && strings.TrimSpace(norm[:s]) != "" {
 		return false
 	}
-	if uncuedPlaceAfterRe.MatchString(norm[e:]) {
+	if uncuedPlaceAfterRe.MatchString(norm[e:]) || facilityAfterRe.MatchString(norm[e:]) || strings.Contains(norm, "家系図") {
 		return false
 	}
 	// 敬称だけが手がかりの形（「<氏名>様」）は、これまでどおり高再現率モードに任せる。
@@ -295,7 +295,7 @@ func validReadingName(v string) bool {
 
 // validShortStrictName は、手がかりのある 3 字の氏名を確かめる。姓・名とも辞書にあり、姓も値の全体も一般語でないこと。
 func validShortStrictName(v string) bool {
-	if !validMarkedName(v) || dict.IsCommonWord(v) || dict.IsSurname(v) || deceasedPersons20261229[v] {
+	if !validMarkedName(v) || dict.IsCommonWord(v) || dict.IsSurname(v) || notRealPerson20261231(v) || strings.HasSuffix(v, "工") || strings.HasSuffix(v, "商") {
 		return false
 	}
 	rs := []rune(v)

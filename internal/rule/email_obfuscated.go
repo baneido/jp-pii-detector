@@ -12,9 +12,9 @@ import (
 // validEmail が「*」を「@」に戻して通常のアドレスと同じく行う（TLD の実在・ダミー語の棄却など）。
 var (
 	emailStarObfuscatedRe = regexp.MustCompile(`(?:^|[^\p{L}\p{N}._%+*＊●★◎☆※■◆-]|\p{Hiragana}|メール|アドレス|宛先|連絡先)([A-Za-z0-9._%+-]+[*＊●★◎☆※■◆][A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})(?:[^\p{L}\p{N}_%+:*＊●★◎☆※■◆-]|[\p{Han}\p{Hiragana}\p{Katakana}]|$)`)
-	// emailStarInstructionRe は置き換えの指示「*を@に」「「＊」を「＠」に」「* は @ に」「●の部分を@に」
+	// emailStarInstructionRe は置き換えの指示「*を@に」「「＊」を「＠」に」「* は @ に」「●の部分を@に」「☆→@」
 	// 「（★は半角＠）」「[★]を@に」。捕捉グループ 1 が置き換える記号。
-	emailStarInstructionRe = regexp.MustCompile(`([*＊●★◎☆※■◆])[」』"”\]］]?(?:の部分)?[ 　]*[をは][ 　]*(?:半角|全角)?の?[「『"“]?[@＠]`)
+	emailStarInstructionRe = regexp.MustCompile(`([*＊●★◎☆※■◆])[」』"”\]］]?(?:の部分)?[ 　]*(?:[をは]|→|⇒|=)[ 　]*(?:半角|全角)?の?[「『"“]?[@＠]`)
 	// emailStarInverseInstructionRe は逆向きの書き方「「@」を「＊」に置換しています」「＠は★に」。
 	emailStarInverseInstructionRe = regexp.MustCompile(`[@＠][」』"”]?[ 　]*[をは][ 　]*[「『"“\[［]?([*＊●★◎☆※■◆])[」』"”\]］]?[ 　]*に`)
 
@@ -30,9 +30,9 @@ var (
 
 // bracketAtToken は「@」の代わりに書く括弧付きの語（[at]・［ＡＴ］・(at)・（アットマーク）・[@] など）と、
 // 「@」の位置に括弧書きで置いた置き換えの指示（「<ローカル部>（ここに@を入れてください）<ドメイン>」
-// 「<ローカル部>★(@に変換)<ドメイン>」。2026-11-30 に公開文書 1,489 件の人手確認で、大学の入試・
+// 「<ローカル部>★(@に変換)<ドメイン>」。「【at】」は 2026-12-31 に編集部の連絡先で実測した見逃し。2026-11-30 に公開文書 1,489 件の人手確認で、大学の入試・
 // 市役所の問い合わせ先の見逃しを実測した。指示は「ここに@を入れて」「@に変換」「@に置き換え」に限る）。
-const bracketAtToken = `(?:[\[［(（](?i:at|ａｔ|アットマーク|あっとまーく|アット|あっと)[\]］)）]|\[[@＠]\]|［[@＠]］|\([@＠]\)|（[@＠]）|` +
+const bracketAtToken = `(?:[\[［(（【](?i:at|ａｔ|アットマーク|あっとまーく|アット|あっと)[\]］)）】]|\[[@＠]\]|［[@＠]］|\([@＠]\)|（[@＠]）|` +
 	`[*＊●★◎☆※■◆]?[(（](?:ここに[@＠]を(?:入れて|いれて)(?:ください|下さい)?|[@＠]に(?:変換|置き?換え)(?:してください|てください|して下さい|て下さい)?)[)）])`
 
 // emailObfuscationSymbols は「@」の代わりに置く記号。
@@ -78,7 +78,7 @@ func sameObfuscationSymbol(a, b string) bool {
 // メールアドレスの事前判定（PrefilterAt）を、この語のある行だけ通すために使う。
 func HasBracketAtToken(line string) bool {
 	if !strings.Contains(line, "アットマーク") && !strings.Contains(line, "あっとまーく") &&
-		!strings.ContainsAny(line, "]）)］") {
+		!strings.ContainsAny(line, "]）)］】") {
 		return false
 	}
 	return bracketAtTokenRe.MatchString(line) || parenATokenRe.MatchString(line)

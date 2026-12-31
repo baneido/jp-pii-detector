@@ -118,7 +118,7 @@ var (
 
 // markedNameStopTails は、記号だけが手がかりの形で、氏名でなく地名・一般語と読む 3 字の語尾
 // （「【<峠の名前>】」「#<岬の名前>」「×<山の名前>」「【入場順】」「×新時代」。2026-12-24 に実測）。
-const markedNameStopTails = "峠岬町村港駅線店順通山島川寺城岳湖橋代彩"
+const markedNameStopTails = "工商峠岬町村港駅線店順通山島川寺城岳湖橋代彩"
 
 // validMarkedName は validNonMunicipalityName に加えて、地名・一般語の語尾を持つ 3 字の値を採らない。
 func validMarkedName(v string) bool {

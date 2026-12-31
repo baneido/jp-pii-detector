@@ -65,5 +65,5 @@ var deceasedPersons20261229 = map[string]bool{
 // 手がかりの経路で使う。並びの判定には数えたうえで、報告だけをしない。
 func KnownDeceased(v string) bool {
 	key := strings.Join(strings.Fields(v), "")
-	return historicalPersons20261228[key] || deceasedPersons20261229[key]
+	return notRealPerson20261231(key)
 }

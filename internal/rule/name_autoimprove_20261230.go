@@ -569,7 +569,7 @@ func HonorificNames(norm string) [][2]int {
 
 // deathAfterRe は「<氏名>さんのお別れの会」「<氏名>さんが亡くなった」。
 // 「<氏名>さんの父が亡くなり」は、亡くなったのが別の人なので採らない。
-var deathAfterRe = regexp.MustCompile(`^[ ]?(?:` + honorifics20261230 + `)?(?:のお別れの?会|の訃報|(?:が|は|も)?[^。、の父母夫妻祖兄弟姉妹息娘]{0,10}(?:亡くな|死去|逝去|永眠|他界))`)
+var deathAfterRe = regexp.MustCompile(`^[ ]?(?:` + honorifics20261230 + `)?(?:のお別れの?会|の訃報|(?:が|は|も)?[^。、の父母夫妻祖兄弟姉妹息娘]{0,10}(?:亡くな|死去|逝去|永眠|他界|帰天))`)
 
 // DeathNoticeAfter は、氏名の直後の文から、その人が亡くなったと分かるかを返す。
 func DeathNoticeAfter(after string) bool { return deathAfterRe.MatchString(after) }
