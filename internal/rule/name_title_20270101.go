@@ -125,10 +125,17 @@ func TitledNames(norm string) [][2]int {
 			off = s + size
 		}
 	}
-	scan(officerNameRe, officerPerson20270101)
-	scan(titledNameRe20270101, titledPerson20270101)
+	// 必要な語が無い行では正規表現を試さない（結果は変わらない）。
+	if containsAny20270101(norm, officerWords20270101) {
+		scan(officerNameRe, officerPerson20270101)
+	}
+	if containsAny20270101(norm, titleWords20270101) {
+		scan(titledNameRe20270101, titledPerson20270101)
+	}
 	honored := len(out)
-	scan(honoredNameRe, titledPerson20270101)
+	if containsAny20270101(norm, honorWords20270101) {
+		scan(honoredNameRe, titledPerson20270101)
+	}
 	// 「<氏名>さん」「<氏名>氏」だけの行は、これまでどおり高再現率モードに任せる。
 	kept := out[:honored]
 	for _, sp := range out[honored:] {
@@ -137,7 +144,9 @@ func TitledNames(norm string) [][2]int {
 		}
 	}
 	out = kept
-	scan(actsInRe, titledPerson20270101)
+	if strings.Contains(norm, "主演") || strings.Contains(norm, "といった") {
+		scan(actsInRe, titledPerson20270101)
+	}
 	if m := kanaListHeadRe.FindStringSubmatchIndex(norm); m != nil && validKanaGivenName20261226(norm[m[2]:m[3]]) {
 		out = append(out, [2]int{m[2], m[3]})
 	}
@@ -146,4 +155,20 @@ func TitledNames(norm string) [][2]int {
 		scan(seriesAuthorRe, titledPerson20270101)
 	}
 	return out
+}
+
+// officerWords20270101・titleWords20270101・honorWords20270101 は、officerNameRe・titledNameRe20270101・honoredNameRe が合う行に必ずある語。
+var (
+	officerWords20270101 = []string{"代表取締役", "取締役社長", "代表理事", "総支配人"}
+	titleWords20270101   = []string{"代表", "支配人", "長", "店主", "女将", "知事", "キャプテン", "主将", "人間国宝", "ボーカル", "リスト", "ニスト", "ドラマー", "ベーシスト", "カメラマン", "グラファー", "メイク", "プロデューサー", "ディレクター", "デザイナー", "Designer", "Director", "CEO", "シェフ", "杜氏", "士", "建築家", "写真家"}
+	honorWords20270101   = []string{"さん", "氏", "女史", "監督", "キャプテン", "コーチ", "選手", "騎手", "棋士", "シェフ", "教授", "先生", "アナ"}
+)
+
+func containsAny20270101(s string, words []string) bool {
+	for _, w := range words {
+		if strings.Contains(s, w) {
+			return true
+		}
+	}
+	return false
 }

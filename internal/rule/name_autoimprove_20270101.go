@@ -237,7 +237,9 @@ func CuedNames20270101(norm string) [][2]int {
 	if strings.Contains(norm, "』") {
 		scan(bookAuthorNameRe, listedName20270101)
 	}
-	scan(bracketAffilNameRe, listedName20270101)
+	if strings.ContainsAny(norm, "[(") {
+		scan(bracketAffilNameRe, listedName20270101)
+	}
 	for _, m := range romajiBracketNameRe.FindAllStringSubmatchIndex(norm, -1) {
 		if v := norm[m[2]:m[3]]; validCuedName(v) && !notRealPerson20261231(v) && ValidAdjacentRomajiCue(norm[m[4]:m[5]], norm[m[6]:m[7]]) {
 			out = append(out, [2]int{m[2], m[3]})
@@ -247,10 +249,18 @@ func CuedNames20270101(norm string) [][2]int {
 	if strings.Contains(norm, "フォロー") {
 		scan(followNameRe, listedName20270101)
 	}
-	scan(groupCountNameRe, listedName20270101)
-	scan(roleOfNameRe, listedName20270101)
-	scan(rankSubjectRe, listedName20270101)
-	scan(labelKanaNameRe, listedName20270101)
+	if strings.Contains(norm, "ら") {
+		scan(groupCountNameRe, listedName20270101)
+	}
+	if strings.Contains(norm, "役の") {
+		scan(roleOfNameRe, listedName20270101)
+	}
+	if strings.Contains(norm, "は") {
+		scan(rankSubjectRe, listedName20270101)
+	}
+	if strings.ContainsAny(norm, ":/") {
+		scan(labelKanaNameRe, listedName20270101)
+	}
 	if strings.Contains(norm, "#") {
 		scan(tagKanaNameRe, listedName20270101)
 	}
