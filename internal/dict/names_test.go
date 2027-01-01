@@ -418,8 +418,8 @@ func TestNameVariantFolding(t *testing.T) {
 	if got := MatchPersonName("山﨑花子"); got != FullNameSplit {
 		t.Errorf("MatchPersonName(山﨑花子) = %v", got)
 	}
-	if got := MatchPersonName("髙橋 太郎"); got != FullNameSplit {
-		t.Errorf("MatchPersonName(髙橋 太郎) = %v", got)
+	if got := MatchPersonName("髙橋 太郎"); got != FullNameSplit { // jp-pii-detector:ignore（合成ケース。架空の氏名）
+		t.Errorf("MatchPersonName(髙橋 太郎) = %v", got) // jp-pii-detector:ignore（合成ケース。架空の氏名）
 	}
 	if foldNameVariants("山田") != "山田" {
 		t.Error("異体字を含まない入力を変えた")

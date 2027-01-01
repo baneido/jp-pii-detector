@@ -138,6 +138,7 @@ var notationCategories = []string{
 	"occupation-kana-event-roster-line-addr",  // 「<氏名>シェフ」「中小企業診断士の<氏名>さんで」「小説家・<氏名>が」「<会派>連合の<氏名>です」、名がかなの「<姓><かなの名>さん」、「<氏名>演じる」「<氏名>（〜役）」「<氏名>個展」「翻訳／<氏名>」「（事務局　<氏名>）」、「<氏名>　　<所属>」が続く名簿、「出演：<氏名>　<氏名>」、線の番号の住所と「（<市><町名><番地>）電話」（陽性）と、「【生中継】」・回顧の文・統計の表・動物の生まれた日・投稿日・中国の電話番号（陰性）
 	"headline-credit-lineup-pair-election",    // 「<氏名>∥著」「<学校>・<氏名>「」「<氏名>、<出来事>」「<氏名>に聞く」「EDITOR: <氏名>」「モデル／<氏名>」「<氏名>（以下、<姓>）」「<氏名>　<市>議会議員」「班 長 <姓>   <名>」「（演・<氏名>）」「<氏名>（右）／<氏名>（<所属>）」「<役名>役を<氏名>、」、選挙の結果の表、「<背番号> <氏名>」が続く選手一覧、空白だけで区切った電話番号、文の中の住所（陽性）と、配役でない項目名、亡くなった人・登場人物・歴史上の人物、地区・学校・山の名前、距離の区分、地名の順位表（陰性）
 	"uncued-name-byline-squad-table",          // 手がかりの無い、姓・名とも辞書にある氏名（文の中）、「<氏名>代表取締役に」「<氏名>総務課長」、名がかなの氏名、次の行が日付・編集部の署名、「声：<氏名>」「文＝<氏名>」「by<氏名>」「<姓> <名>（<媒体名>副編集長）」、選手の一覧の表、氏名の列、「<姓>　<名>(<所属>)」が続く名簿、3 字・かなまじりの氏名が空白で並ぶ列（陽性）と、歴史・作品の筋の紹介、広く知られた故人、計画・学校の略称・町名の並び、大学名 + 職名（陰性）
+	"separated-titled-name",                   // 記号・空白で区切って並ぶ氏名の列、表のセルの氏名、「<題名>（<姓> <名>）」「▽<姓> <名>」「<氏名>（<球団>1位）」「<氏名> (3)」「主題歌：<名がかなの氏名>」、肩書き・敬称の隣の氏名（「代表取締役社長：<氏名>、」「総支配人 <姓> <名>」「議長・<名がかなの氏名>さん」「<氏名>監督作品」）（陽性）と、賞・地域の名前、対象者の条件の日付、故人、氏名だけの行、物語の主人公（陰性）
 	"marked-position-name-romaji-cast",        // 題名の先頭・見出しの括弧・記号の間の氏名（3 字・名が辞書に無いものも）、配役の括弧「<役名>（<氏名>）」、ローマ字の隣の氏名、「<氏名> 出演情報」「<氏名>,<氏名>出演」、隣の行が書き手の見出し・肩書きの氏名、「<年月日>生。」、「<…>☆<…> ☆→@」。学校の略称・施設・登場人物の陰性
 	"honorific-loose-name-credit-block",       // 名が辞書に無い・3 字の氏名 + 敬称・肩書き、題名の「|」の間の氏名、「名前⇥<氏名>」「担当／<氏名>」「MVP：<姓> <名>」「4番・サード <姓> <名>」、読みがなの列の選手一覧、話し手の括弧、スタッフの一覧、離れた行の「△<姓> <名>（<所属>）」、記号の手がかり、空白で区切った住所、「生年月日／」（陽性）と、一般語 + 敬称・市の名前 + 職名・亡くなった人・登場人物の一覧・設定の一覧・地名の読みの列・試合の結果（陰性）
 	"weak-cue-prose-list-counsel-product-id",  // 弱い手がかりと 4 字以上の氏名（「<英字の名前><氏名>さん」「1位は<氏名>、」「…/<氏名>」「<氏名>（野球）」「<氏名>の<カタカナ>」「FW<氏名>が」「<氏名>×<氏名>『…』」）、文の中に読点・中黒で並ぶ氏名の列、空白だけで並ぶ出演者の列、判決書の 2 人目以降の代理人、〒の無い郵便番号 + 都道府県（陽性）と、時代・地名・一般語、2 人だけの行、登場人物、回顧の文、ネットショップの商品 ID の並び（陰性）
@@ -2872,6 +2873,49 @@ func notationSpecs() []notationCase {
 	negFile(mpn, "facility_1.txt", full(1, "")+"クリニックのお知らせをまとめました\n")
 	neg(mpn, "2027年1月2日生産分の価格を見直します")
 	neg(mpn, "評価 kakuu★kakuu-office.com の星の数")
+
+	// 区切りの記号で並ぶ氏名・表のセル・肩書きの隣の氏名（2027-01-01）
+	const stn = "separated-titled-name"
+	posFile(stn, pn, "list_1.txt", "【出演】"+full(1, "")+" "+full(3, " ")+" "+full(2, "")+" "+full(4, "")+"\n")
+	posFile(stn, pn, "cell_1.txt", "2024\t"+full(3, "")+"\t架空リーグ\t架空球団 育成1位\n")
+	posFile(stn, pn, "cell_2.txt", "架空の節約のポイント\t"+full(1, " ")+"\n")
+	posFile(stn, pn, "draft_1.txt", "2023\t3\t"+full(1, "")+"（架空球団1位）、"+full(3, "")+"（架空球団3位）\n")
+	posFile(stn, pn, "paren_1.txt", "架空対談 Vol.126（"+full(1, " ")+"）\n")
+	posFile(stn, pn, "mark_1.txt", "▽"+full(1, " ")+"\n")
+	posFile(stn, pn, "count_1.txt", "架空道会 "+full(3, "")+" (3)\n")
+	posFile(stn, pn, "follow_1.txt", full(1, " ")+"  +フォロー\n")
+	posFile(stn, pn, "label_1.txt", "主題歌："+n(2).sur+"さくら「架空の歌」架空レコード\n")
+	posFile(stn, pn, "tag_1.txt", "#"+n(2).sur+"ゆか\n")
+	posFile(stn, pn, "title_1.txt", "架空県教育委員会 "+full(3, " ")+" 教育長\n")
+	posFile(stn, pn, "affil_1.txt", full(3, " ")+" [架空学部２年次生 架空高校出身]\n")
+	posFile(stn, pn, "affil_2.txt", n(2).sur+"ゆか（自動車ライター）\n")
+	posFile(stn, pn, "romaji_1.txt", full(3, " ")+"【Kenta Takahashi】\n")
+	posFile(stn, pn, "design_1.txt", "設計／架空建築事務所 "+full(1, "")+"\n")
+	posFile(stn, pn, "officer_1.txt", "株式会社架空（本社：架空市、代表取締役社長："+rareName(3)+"、以下「当社」）\n")
+	posFile(stn, pn, "officer_2.txt", "架空ホテル\n総支配人 "+n(3).sur+" 蓮乃斗\n")
+	posFile(stn, pn, "officer_3.txt", "代表取締役 / Designer "+n(1).sur+" 葵\n")
+	posFile(stn, pn, "officer_4.txt", "架空ジム会長 "+n(2).sur+"ジョーが指導します。\n")
+	posFile(stn, pn, "hon_2.txt", "架空町議会議長・"+n(2).sur+"さゆりさんが話しました\n")
+	posFile(stn, pn, "hon_3.txt", "架空の舞台について"+rareName(3)+"監督作品を上映します\n")
+	negFile(stn, "award_1.txt", "架空の業績をたたえる朝日賞は、学術の分野の賞です\n")
+	negFile(stn, "dead_1.txt", "架空の版画展では川瀬巴水の作品を並べました\n")
+	negFile(stn, "town_1.txt", "相生町 朝霧町 旭町 多賀町 日野町 小川町\n")
+	negFile(stn, "place_1.txt", "千葉、山形、福島、宮崎、長野のお店\n")
+	negFile(stn, "area_1.txt", "架空の沿線・八幡エリア、高松エリア、霧島エリア\n")
+	negFile(stn, "area_2.txt", "架空の番組の高崎アナが話しました\n")
+	negFile(stn, "part_1.txt", "架空の試合に、川崎からはキャプテンも来場しました\n")
+	negFile(stn, "part_2.txt", "架空の事務所の佐藤さんにコーチングをお願いしました\n")
+	negFile(stn, "title_n1.txt", "代表取締役 社長交代のお知らせ\n")
+	negFile(stn, "title_n2.txt", "架空大学助手、一橋大学助教授を経て現職\n")
+	negFile(stn, "story_1.txt", "主人公の"+full(3, "")+"は、架空の町のメンバーと出会う\n")
+	negFile(stn, "story_2.txt", "架空の刑事・"+full(1, "")+"役の俳優が続投する映画\n")
+	negFile(stn, "line_1.txt", full(1, "")+"\n")
+	negFile(stn, "line_3.txt", full(1, "")+"・"+full(2, "")+"\n")
+	negFile(stn, "history_1.txt", "江戸時代の大名の"+full(1, "")+"、"+full(3, "")+"、"+full(5, "")+"の屋敷跡\n")
+	negFile(stn, "extra_3.txt", "青森県代表の高橋学園高は、架空の大会に出場する\n")
+	negFile(stn, "extra_4.txt", "架空の番組で宮本武蔵の役を務める俳優の話\n")
+	negFile(stn, "limit_1.txt", "対象者は40歳以上（生年月日:昭和6"+"1年3月2日以前）の方\n")
+	negFile(stn, "limit_2.txt", "70歳以上 生年月日:昭和3"+"1年3月2日以前\n")
 
 	return out
 }

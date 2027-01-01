@@ -23,11 +23,11 @@ func TestCSVMultilineHeaderColumnContext(t *testing.T) {
 	content := csvMultilineHeader +
 		"架001,架空薬局,100-0001,,有限会社架空調剤,H30.7.1,R6.6.30\n" +
 		"架002,架空内科医院,100-0001,,佐藤花子,H30.11.2,R6.11.1\n" +
-		"架003,架空胃腸科,100-0001,,医療法人架空会　理事長　鈴木一郎,H19.2.1,\n"
+		"架003,架空胃腸科,100-0001,,医療法人架空会　理事長　鈴木一郎,H19.2.1,\n" // jp-pii-detector:ignore（合成ケース。架空の氏名）
 	if got := ruleMatches(d, "shitei.csv", content, "jp-postal-code"); !reflect.DeepEqual(got, []string{"100-0001", "100-0001", "100-0001"}) {
 		t.Errorf("postal: got %q", got)
 	}
-	if got := ruleMatches(d, "shitei.csv", content, "person-name"); !reflect.DeepEqual(got, []string{"佐藤花子", "鈴木一郎"}) {
+	if got := ruleMatches(d, "shitei.csv", content, "person-name"); !reflect.DeepEqual(got, []string{"佐藤花子", "鈴木一郎"}) { // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		t.Errorf("name: got %q", got)
 	}
 	// 見出しに「郵便番号」の列が無ければ、同じ形の値は文脈なしで報告しない（改行入りの見出しでも列を取り違えない）。
@@ -50,9 +50,9 @@ func TestCSVTitledRepresentativeColumn(t *testing.T) {
 	d := newDetector(t, "")
 	header := "施設名称,開設者法人名（開設者氏名）,開設者法人代表者名及び役職,確認日\n"
 	tests := []struct{ row, want string }{
-		{"架空園,社会福祉法人　架空会,理事長　高橋　穣昶,H21.07.30\n", "高橋　穣昶"},
-		{"架空会館,架空市役所労働組合,中央執行委員長　鈴木　稔,S57.11.25\n", "鈴木　稔"},
-		{"架空店,株式会社架空,代表取締役　高橋　健太,S57.11.25\n", "高橋　健太"}, // jp-pii-detector:ignore（合成ケース。架空の氏名）
+		{"架空園,社会福祉法人　架空会,理事長　高橋　穣昶,H21.07.30\n", "高橋　穣昶"},   // jp-pii-detector:ignore（合成ケース。架空の氏名）
+		{"架空会館,架空市役所労働組合,中央執行委員長　鈴木　稔,S57.11.25\n", "鈴木　稔"}, // jp-pii-detector:ignore（合成ケース。架空の氏名）
+		{"架空店,株式会社架空,代表取締役　高橋　健太,S57.11.25\n", "高橋　健太"},     // jp-pii-detector:ignore（合成ケース。架空の氏名）
 	}
 	for _, tt := range tests {
 		if got := ruleMatches(d, "eisei.csv", header+tt.row, "person-name"); !reflect.DeepEqual(got, []string{tt.want}) {
@@ -69,8 +69,8 @@ func TestCSVTitledRepresentativeColumn(t *testing.T) {
 		}
 	}
 	// 見出しの語の間に下線の入った「代表者_氏名」「申請者_氏名」の列も同じに扱う。
-	under := "業態,施設_名称,申請者_氏名,代表者_氏名,確認日\n興行場,架空会館,架空市役所労働組合,中央執行委員長　鈴木　稔,S57.11.25\n理容所,架空理容,田中美咲,,S57.11.25\n" // jp-pii-detector:ignore（合成ケース。架空の氏名）
-	if got := ruleMatches(d, "eisei.csv", under, "person-name"); !reflect.DeepEqual(got, []string{"鈴木　稔", "田中美咲"}) {
+	under := "業態,施設_名称,申請者_氏名,代表者_氏名,確認日\n興行場,架空会館,架空市役所労働組合,中央執行委員長　鈴木　稔,S57.11.25\n理容所,架空理容,田中美咲,,S57.11.25\n"     // jp-pii-detector:ignore（合成ケース。架空の氏名）
+	if got := ruleMatches(d, "eisei.csv", under, "person-name"); !reflect.DeepEqual(got, []string{"鈴木　稔", "田中美咲"}) { // jp-pii-detector:ignore（合成ケース。架空の氏名）
 		t.Errorf("underscore header: got %q", got)
 	}
 	// 代表者の列でない列（「備考」）の同じ形の値は、この経路では拾わない。

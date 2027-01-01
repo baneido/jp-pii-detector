@@ -491,6 +491,8 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	candidates = append(candidates, d.scanHonorificNames(file, lines, candidates)...)
 	// ローマ字が隣にある氏名、配役の括弧、短い行・記号の間の氏名（autoimprove_20261231.go）。
 	candidates = append(candidates, d.scanMarkedPositionNames(file, lines, candidates)...)
+	// 区切りの記号で並ぶ氏名、表のセル、順位・人数・件数の括弧の前の氏名（autoimprove_20270101.go）。
+	candidates = append(candidates, d.scanSeparatedNames(file, lines, candidates)...)
 	candidates = append(candidates, d.repeatedNameMentions(file, lines, candidates)...)
 	// 手がかりつきで拾えた氏名の、同じ文書のほかの出現（空白の有無の違いも含む。autoimprove_20261230.go）。
 	candidates = append(candidates, d.scanRepeatedNames(file, lines, candidates)...)
@@ -534,6 +536,11 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 		// 生年月日は、生存する個人の情報ではない（rule.HorseProfileNear・rule.BirthDeathLine）。
 		if f.RuleID == "jp-birthdate" && f.Line >= 1 && f.Line <= len(lines) &&
 			(rule.HorseProfileNear(lines, f.Line-1) || rule.BirthDeathLine(normalize.Line(lines[f.Line-1]))) {
+			d.recordDropped(f.RuleID, f.File, f.Line, f.Column, DropReasonValidateLineFailed, f.Confidence)
+			continue
+		}
+		// 広く知られた故人・登場人物の氏名と、対象者の条件の日付（autoimprove_20270101.go）。
+		if nonLivingOrEligibility(f, lines) {
 			d.recordDropped(f.RuleID, f.File, f.Line, f.Column, DropReasonValidateLineFailed, f.Confidence)
 			continue
 		}

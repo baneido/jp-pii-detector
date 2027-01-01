@@ -76,12 +76,12 @@ var nonGivenWords = map[string]bool{
 var titleTails20261231 = []string{"大臣", "監督", "部長", "課長", "社長", "会長", "選手", "投手", "教授", "議員", "知事", "市長", "町長", "村長", "校長", "院長", "先生", "代表"}
 
 // shortNameStops20261231 は、辞書の姓と名に割れる 3〜4 字の語のうち、2026-12-31 に実測した学校の略称・地名・植物の名前。
-var shortNameStops20261231 = map[string]bool{"関東一": true, "土肥桜": true, "仲伊保": true, "新丸子": true, "河津桜": true, "東青梅": true, "高次元": true, "三国志": true, "安保理": true, "今年一": true, "神聖衣": true, "新千歳": true}
+var shortNameStops20261231 = map[string]bool{"関東一": true, "土肥桜": true, "仲伊保": true, "新丸子": true, "河津桜": true, "東青梅": true, "高次元": true, "三国志": true, "安保理": true, "今年一": true, "神聖衣": true, "朝日賞": true, "新千歳": true}
 
 // notRealPerson20261231 は、値が登場人物・故人・歴史上の人物かを返す。
 func notRealPerson20261231(v string) bool {
 	key := strings.ReplaceAll(v, " ", "")
-	return fictionalPersons20261231[key] || deceasedPersons20261231[key] || historicalPersons20261228[key] || deceasedPersons20261229[key]
+	return fictionalPersons20261231[key] || deceasedPersons20261231[key] || historicalPersons20261228[key] || deceasedPersons20261229[key] || deceasedPersons20270101[key] || virtualPersons20270101[key]
 }
 
 // uncuedPlaceGiven は、名の辞書にあるが、前の語が地名のときは地名・施設の一部である語。
