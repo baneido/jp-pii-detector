@@ -174,7 +174,7 @@ func ValidUncuedName(v string) bool {
 }
 
 var (
-	uncuedEtcWords  = map[string]bool{"等": true, "他": true, "外": true, "氏": true, "様": true, "殿": true, "著": true, "編": true, "作": true, "画": true, "選": true}
+	uncuedEtcWords  = map[string]bool{"等": true, "他": true, "外": true, "氏": true, "様": true, "殿": true, "著": true, "編": true, "作": true, "画": true, "選": true, "教": true}
 	sampleFormNames = map[string]bool{"山田太郎": true, "山田花子": true, "山田一郎": true, "日本太郎": true, "日本花子": true, "東京太郎": true, "東京花子": true}
 )
 

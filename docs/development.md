@@ -889,6 +889,12 @@ $ go run ./internal/dict/gen-ipadic-names \
     -given-names-out internal/dict/given_names_ipadic.txt
 ```
 
+手で足す分は [`surnames_extra.txt`](../internal/dict/surnames_extra.txt) と
+[`given_names_extra.txt`](../internal/dict/given_names_extra.txt) に置きます（生成器は触りません）。
+`surnames_extra.txt` の姓は既定辞書と同じ扱いで、手がかりの弱い位置でも使います。追加分の名の辞書にも
+同じ綴りがあるときは姓として扱うので、名に多い語（「真弓」など）は入れないでください。市区町村名・一般語も
+入れません。
+
 取り込むのは、漢字 2〜4 文字の姓（既定の名辞書と同形のものを除く）と、漢字を 1 文字以上含み
 残りがひらがなだけの 2〜4 文字の名（姓と同形のものを除く）に限ります。1 文字の姓名（「上」「尊」など）と
 かなだけの名（「みな」など）は一般語と衝突するため取り込みません。2 つのファイルは照合（`dict.IsSurname` /

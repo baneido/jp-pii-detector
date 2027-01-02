@@ -139,6 +139,7 @@ var notationCategories = []string{
 	"headline-credit-lineup-pair-election",    // 「<氏名>∥著」「<学校>・<氏名>「」「<氏名>、<出来事>」「<氏名>に聞く」「EDITOR: <氏名>」「モデル／<氏名>」「<氏名>（以下、<姓>）」「<氏名>　<市>議会議員」「班 長 <姓>   <名>」「（演・<氏名>）」「<氏名>（右）／<氏名>（<所属>）」「<役名>役を<氏名>、」、選挙の結果の表、「<背番号> <氏名>」が続く選手一覧、空白だけで区切った電話番号、文の中の住所（陽性）と、配役でない項目名、亡くなった人・登場人物・歴史上の人物、地区・学校・山の名前、距離の区分、地名の順位表（陰性）
 	"uncued-name-byline-squad-table",          // 手がかりの無い、姓・名とも辞書にある氏名（文の中）、「<氏名>代表取締役に」「<氏名>総務課長」、名がかなの氏名、次の行が日付・編集部の署名、「声：<氏名>」「文＝<氏名>」「by<氏名>」「<姓> <名>（<媒体名>副編集長）」、選手の一覧の表、氏名の列、「<姓>　<名>(<所属>)」が続く名簿、3 字・かなまじりの氏名が空白で並ぶ列（陽性）と、歴史・作品の筋の紹介、広く知られた故人、計画・学校の略称・町名の並び、大学名 + 職名（陰性）
 	"separated-titled-name",                   // 記号・空白で区切って並ぶ氏名の列、表のセルの氏名、「<題名>（<姓> <名>）」「▽<姓> <名>」「<氏名>（<球団>1位）」「<氏名> (3)」「主題歌：<名がかなの氏名>」、肩書き・敬称の隣の氏名（「代表取締役社長：<氏名>、」「総支配人 <姓> <名>」「議長・<名がかなの氏名>さん」「<氏名>監督作品」）（陽性）と、賞・地域の名前、対象者の条件の日付、故人、氏名だけの行、物語の主人公（陰性）
+	"title-adjacent-dict-name",                // 肩書き・敬称の直前（「<氏名>代表の」「<氏名>九段」「<姓 1 字><名 1 字>監督」「<かなの姓><名>さん」）、役職・スタッフ欄・楽器のラベルの直後（「副会長 <姓> <名>」「撮影 <氏名> 照明 <氏名>」）、役職だけの行の隣、「<氏名>(回答者)」、補充した姓・かなの名（陽性）と、市区町村・学校・神や文化・配信者の人物・会社の名前、役職の後ろの一般語（陰性）
 	"marked-position-name-romaji-cast",        // 題名の先頭・見出しの括弧・記号の間の氏名（3 字・名が辞書に無いものも）、配役の括弧「<役名>（<氏名>）」、ローマ字の隣の氏名、「<氏名> 出演情報」「<氏名>,<氏名>出演」、隣の行が書き手の見出し・肩書きの氏名、「<年月日>生。」、「<…>☆<…> ☆→@」。学校の略称・施設・登場人物の陰性
 	"honorific-loose-name-credit-block",       // 名が辞書に無い・3 字の氏名 + 敬称・肩書き、題名の「|」の間の氏名、「名前⇥<氏名>」「担当／<氏名>」「MVP：<姓> <名>」「4番・サード <姓> <名>」、読みがなの列の選手一覧、話し手の括弧、スタッフの一覧、離れた行の「△<姓> <名>（<所属>）」、記号の手がかり、空白で区切った住所、「生年月日／」（陽性）と、一般語 + 敬称・市の名前 + 職名・亡くなった人・登場人物の一覧・設定の一覧・地名の読みの列・試合の結果（陰性）
 	"weak-cue-prose-list-counsel-product-id",  // 弱い手がかりと 4 字以上の氏名（「<英字の名前><氏名>さん」「1位は<氏名>、」「…/<氏名>」「<氏名>（野球）」「<氏名>の<カタカナ>」「FW<氏名>が」「<氏名>×<氏名>『…』」）、文の中に読点・中黒で並ぶ氏名の列、空白だけで並ぶ出演者の列、判決書の 2 人目以降の代理人、〒の無い郵便番号 + 都道府県（陽性）と、時代・地名・一般語、2 人だけの行、登場人物、回顧の文、ネットショップの商品 ID の並び（陰性）
@@ -2916,6 +2917,58 @@ func notationSpecs() []notationCase {
 	negFile(stn, "extra_4.txt", "架空の番組で宮本武蔵の役を務める俳優の話\n")
 	negFile(stn, "limit_1.txt", "対象者は40歳以上（生年月日:昭和6"+"1年3月2日以前）の方\n")
 	negFile(stn, "limit_2.txt", "70歳以上 生年月日:昭和3"+"1年3月2日以前\n")
+
+	// 肩書き・ラベルの隣の、短い・かな混じり・辞書に無い氏名と、役職だけの行の隣の氏名（2027-01-02）
+	const tad = "title-adjacent-dict-name"
+	posFile(tad, pn, "suffix_1.txt", "きょうは、"+n(3).sur+"健太代表の談話を発表しました\n")
+	posFile(tad, pn, "suffix_2.txt", "師匠は"+n(3).sur+"健太九段で、架空の教室を開いています\n")
+	posFile(tad, pn, "suffix_3.txt", "架空の駅伝で、森"+"健監督がレースを振り返りました\n")
+	posFile(tad, pn, "suffix_4.txt", "同級生で架空市議会議員の、さ"+"とう健太さんと歩きました\n")
+	posFile(tad, pn, "suffix_5.txt", "これから見つける架空の目標（"+n(2).sur+"サリーさん／架空の会）\n")
+	posFile(tad, pn, "suffix_6.txt", "架空高校の"+n(1).sur+"蓮乃斗投手は、左腕で注目されています\n")
+	posFile(tad, pn, "suffix_7.txt", "架空議会では"+n(1).sur+"健太市議（架空の会）らが、問題をただしました\n")
+	posFile(tad, pn, "suffix_8.txt", "架空の番組に、"+n(2).sur+"ゆか出演のお知らせです\n")
+	posFile(tad, pn, "suffix_9.txt", "架空神社の"+n(2).sur+"健太宮司に聞く、ことしの行事\n")
+	posFile(tad, pn, "label_1.txt", "撮影 "+n(2).sur+"健太 照明 "+n(1).sur+"一郎\n")
+	posFile(tad, pn, "label_2.txt", "文："+n(2).sur+"サリー\n")
+	posFile(tad, "person-name,person-name-role-label", "label_3.txt", "出演："+n(3).sur+"健太 "+n(2).sur+"あけみ "+n(5).sur+"直樹\n")
+	posFile(tad, pn, "label_4.txt", "笛／"+n(3).sur+"健太 小鼓／"+n(5).sur+"直樹\n")
+	posFile(tad, pn, "role_1.txt", "衣装も手がけるデザイナー"+n(5).sur+"直樹独自の形で、一点ずつ作ります\n")
+	posFile(tad, pn, "role_2.txt", "架空の楽団で、コントラバス奏者の"+n(3).sur+"葵が退団しました\n")
+	posFile(tad, "person-name-role-label", "title_1.txt", "副会長 "+n(3).sur+" 健太\n")
+	posFile(tad, "person-name-role-label", "title_2.txt", "（2027.1.1 理事長 "+n(3).sur+"健太）\n")
+	posFile(tad, "person-name-role-label", "title_3.txt", "架空の会の会長あいさつを載せました 会長 森"+" 洋\n")
+	posFile(tad, pn, "line_1.txt", "架空自転車チーム GM\n"+n(3).sur+" 健太\n")
+	posFile(tad, pn, "line_2.txt", n(3).sur+" 健太\n架空電話代表取締役社長 社長執行役員\n")
+	posFile(tad, pn, "affil_1.txt", "架空新聞北海道報道センター "+n(3).sur+" 健太\n")
+	posFile(tad, pn, "paren_1.txt", n(3).sur+"健太(回答者)\n")
+	posFile(tad, pn, "paren_2.txt", "さ"+"とう健太(けんた)さん 37歳\n")
+	posFile(tad, pn, "dict_1.txt", "「架空の会」"+n(2).sur+"あけみ、ことしの抱負を語る\n")
+	posFile(tad, "person-name-role-label", "dict_2.txt", "赤"+"城ゆ"+"みさんが、架空の車に試乗しました\n")
+	posFile(tad, "person-name,person-name-role-label", "grade_1.txt", "架空駅伝の結果－"+n(1).sur+"蓮乃斗（4年）－"+n(3).sur+"健太（2年）\n")
+	posFile(tad, pn, "series_1.txt", "【連載】"+n(2).sur+"あけみの『架空の日々』\n")
+	negFile(tad, "place_1.txt", "参加したのは、架空の会と碧南市議です\n")
+	negFile(tad, "place_2.txt", "きょうは西東京市長選挙の投票日です\n")
+	negFile(tad, "place_3.txt", "視察には大西碧南市議も参加しました\n")
+	negFile(tad, "school_1.txt", "架空駅伝の結果－筑波大（4年）－架空の会\n")
+	negFile(tad, "party_1.txt", "きのうの会見で、"+n(3).sur+"公明代表が話しました\n")
+	negFile(tad, "reading_1.txt", "長江の流れに栄えた「良渚文化」（りょうしょぶんか）のお話です\n")
+	negFile(tad, "reading_2.txt", "暮らしを楽しむ人の日々をまとめた花人日和（かじんびより）\n")
+	negFile(tad, "team_1.txt", "きのうの試合で、ヤクルト健太選手の応援歌が流れました\n")
+	negFile(tad, "virtual_1.txt", "配信者の風"+"真いろはさんのグッズが発売されます\n")
+	negFile(tad, "title_n1.txt", "教授\n研究 内容\n")
+	negFile(tad, "title_n2.txt", "架空の会の社長 社長室のお知らせ\n")
+	negFile(tad, "title_n3.txt", "架空屋社長の日記をまとめた記事です\n")
+	negFile(tad, "title_n4.txt", "新しい外国人選手の特徴をまとめました\n")
+	negFile(tad, "area_1.txt", "会議の後で宮崎教区長の退任を認めました\n")
+	negFile(tad, "label_n1.txt", "撮影 架空の会場 照明 無料配布\n")
+	negFile(tad, "role_n1.txt", "架空の俳優・声優・歌手のオーディションのお知らせ\n")
+	negFile(tad, "line_n1.txt", "教授\n平 成\n")
+	negFile(tad, "number_1.txt", "架空の競技の2026年最優秀選手が発表されました\n")
+	negFile(tad, "reading_3.txt", "大切なのは一人一人（ひとりひとり）の心がけです\n")
+	negFile(tad, "place_4.txt", "伊勢志摩・鳥羽の旅をまとめた記事です\n")
+	negFile(tad, "clinic_1.txt", "AGE架空の会 鈴"+"木クリニック院長のお知らせです\n")
+	negFile(tad, "shop_1.txt", "写真は三井ホームさんの架空の展示場です\n")
 
 	return out
 }
