@@ -7,7 +7,7 @@ import (
 	"sync"
 )
 
-//go:embed surnames.txt given_names.txt given_names_katakana_org.txt name_homographs.txt surnames_ipadic.txt given_names_ipadic.txt surnames_sudachi.txt given_names_sudachi.txt
+//go:embed surnames.txt given_names.txt given_names_katakana_org.txt name_homographs.txt surnames_ipadic.txt given_names_ipadic.txt surnames_sudachi.txt given_names_sudachi.txt surnames_extra.txt given_names_extra.txt
 var namesFS embed.FS
 
 // 各辞書は sync.OnceValue による遅延ロード。パッケージ変数の初期化でマップ化
@@ -20,14 +20,21 @@ var (
 	// surnameSet / givenNameSet は照合に使う集合で、既定辞書に IPADIC と SudachiDict 由来の追加分
 	// （*_ipadic.txt / *_sudachi.txt、internal/dict/gen-ipadic-names が生成）を合わせたもの。
 	surnameSet = sync.OnceValue(func() map[string]bool {
-		return loadNameSets(namesFS, "surnames.txt", "surnames_ipadic.txt", "surnames_sudachi.txt")
+		return loadNameSets(namesFS, "surnames.txt", "surnames_ipadic.txt", "surnames_sudachi.txt", "surnames_extra.txt")
 	})
 	givenNameSet = sync.OnceValue(func() map[string]bool {
-		return loadNameSets(namesFS, "given_names.txt", "given_names_ipadic.txt", "given_names_sudachi.txt")
+		out := loadNameSets(namesFS, "given_names.txt", "given_names_ipadic.txt", "given_names_sudachi.txt", "given_names_extra.txt")
+		// 手で姓と決めたもの（「花江」「紀平」）は、追加分の名の辞書にあっても姓として扱う。
+		for s := range loadNameSet(namesFS, "surnames_extra.txt") {
+			delete(out, s)
+		}
+		return out
 	})
 	// coreSurnameSet は既定辞書だけの姓（IPADIC・SudachiDict 由来の、地名や一般語と同じ綴りの多い追加分を含まない）。
-	// 手がかりの無い位置の氏名を厳しく確かめるときに使う。
-	coreSurnameSet = sync.OnceValue(func() map[string]bool { return loadNameSet(namesFS, "surnames.txt") })
+	// 手で選んだ補充（surnames_extra.txt）は含む。手がかりの無い位置の氏名を厳しく確かめるときに使う。
+	coreSurnameSet = sync.OnceValue(func() map[string]bool {
+		return loadNameSets(namesFS, "surnames.txt", "surnames_extra.txt")
+	})
 	// givenNameRuneCounts は、漢字ごとの、それを含む名の数。辞書に無い名（新しい名付け）が名らしい字だけでできているかの確認に使う。
 	givenNameRuneCounts = sync.OnceValue(func() map[rune]int {
 		out := map[rune]int{}

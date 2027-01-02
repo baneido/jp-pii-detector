@@ -493,6 +493,8 @@ func (d *Detector) ScanContent(file, content string) []Finding {
 	candidates = append(candidates, d.scanMarkedPositionNames(file, lines, candidates)...)
 	// 区切りの記号で並ぶ氏名、表のセル、順位・人数・件数の括弧の前の氏名（autoimprove_20270101.go）。
 	candidates = append(candidates, d.scanSeparatedNames(file, lines, candidates)...)
+	// 肩書き・敬称の直前と、ラベル・職業の直後の氏名（autoimprove_20270102.go）。
+	candidates = append(candidates, d.scanTitleNames(file, lines, candidates)...)
 	candidates = append(candidates, d.repeatedNameMentions(file, lines, candidates)...)
 	// 手がかりつきで拾えた氏名の、同じ文書のほかの出現（空白の有無の違いも含む。autoimprove_20261230.go）。
 	candidates = append(candidates, d.scanRepeatedNames(file, lines, candidates)...)

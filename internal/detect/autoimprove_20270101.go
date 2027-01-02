@@ -35,7 +35,7 @@ func (d *Detector) scanSeparatedNames(file string, lines []string, existing []Fi
 		}
 	}
 	// 「龍谷大平安」のような校名が何度か出るだけの長い記事は、歴史の話とみなさない。
-	if history >= historyFileLines20270101 && history*historyFileShare20270101 >= filled {
+	if historyFile20270101(history, filled) {
 		return nil
 	}
 	var found []nameSpan
@@ -59,6 +59,11 @@ func (d *Detector) scanSeparatedNames(file string, lines []string, existing []Fi
 	return d.nameSpanFindings(file, lines, dedupSpans(found), existing)
 }
 
+// historyFile20270101 は、歴史の語のある行の数から、ファイルを歴史の話とみなすかを返す。
+func historyFile20270101(history, filled int) bool {
+	return history >= historyFileLines20270101 && history*historyFileShare20270101 >= filled
+}
+
 // nonLivingOrEligibility は、広く知られた故人・登場人物の氏名と、対象者の条件の日付（「生年月日:昭和31年3月2日以前」）かを返す。
 func nonLivingOrEligibility(f Finding, lines []string) bool {
 	if f.Line < 1 || f.Line > len(lines) {
@@ -69,9 +74,9 @@ func nonLivingOrEligibility(f Finding, lines []string) bool {
 		return false
 	}
 	norm := normalize.Line(lines[f.Line-1])
-	if isName {
-		return rule.KnownNonLiving(norm, f.Match)
-	}
 	rs := []rune(norm)
+	if isName {
+		return rule.KnownNonLiving(norm, f.Match) || f.end >= 0 && f.end <= len(rs) && rule.UniversityYear(f.Match, string(rs[f.end:]))
+	}
 	return f.end >= 0 && f.end <= len(rs) && rule.EligibilityDate(string(rs[f.end:]))
 }
